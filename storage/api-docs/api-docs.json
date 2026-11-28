@@ -2,7 +2,7 @@
     "openapi": "3.0.0",
     "info": {
         "title": "Sa7sa7 Cloud ERP & CMS API",
-        "description": "توثيق واجهات برمجة التطبيقات الخاصة بمنظومة صحصح السحابية (المصادقة عبر رمز التحقق بالبريد الإلكتروني + واجهات المحتوى العامة).",
+        "description": "توثيق واجهات برمجة التطبيقات الخاصة بمنظومة صحصح السحابية مرتبة حسب أقسام وصفحات الموقع (المصادقة عبر رمز التحقق بالبريد الإلكتروني + واجهات الصفحات والوحدات والأسعار والتواصل).",
         "contact": {
             "name": "Sa7sa7 Engineering",
             "email": "info@sa7sa7.com"
@@ -19,7 +19,7 @@
         "/api/auth/register": {
             "post": {
                 "tags": [
-                    "Auth & Email OTP"
+                    "10. Auth & Email OTP (التسجيل والدخول)"
                 ],
                 "summary": "تسجيل مستخدم جديد وإرسال رمز تحقق OTP عبر البريد الإلكتروني",
                 "description": "Register a new unverified user and send a 6-digit OTP to their email (expires in 10 minutes). In non-production with APP_DEBUG=true, otp_debug is returned.",
@@ -108,7 +108,7 @@
         "/api/auth/verify-otp": {
             "post": {
                 "tags": [
-                    "Auth & Email OTP"
+                    "10. Auth & Email OTP (التسجيل والدخول)"
                 ],
                 "summary": "تفعيل الحساب عبر رمز التحقق OTP وإصدار توكن Sanctum",
                 "description": "Verify the 6-digit email OTP, set email_verified_at, clear OTP fields, and return a Bearer token.",
@@ -183,7 +183,7 @@
         "/api/auth/resend-otp": {
             "post": {
                 "tags": [
-                    "Auth & Email OTP"
+                    "10. Auth & Email OTP (التسجيل والدخول)"
                 ],
                 "summary": "إعادة إرسال رمز التحقق إلى البريد الإلكتروني",
                 "description": "Rate-limited (5 requests/min). Generates a new 6-digit OTP for unverified users.",
@@ -260,7 +260,7 @@
         "/api/auth/login": {
             "post": {
                 "tags": [
-                    "Auth & Email OTP"
+                    "10. Auth & Email OTP (التسجيل والدخول)"
                 ],
                 "summary": "تسجيل الدخول بالبريد الإلكتروني وكلمة المرور",
                 "description": "Authenticate a verified user and return a Sanctum Bearer token. Returns 403 OTP_NOT_VERIFIED if email is not verified yet.",
@@ -351,7 +351,7 @@
         "/api/auth/logout": {
             "post": {
                 "tags": [
-                    "Auth & Email OTP"
+                    "10. Auth & Email OTP (التسجيل والدخول)"
                 ],
                 "summary": "تسجيل الخروج وإلغاء التوكن الحالي",
                 "description": "Revoke the current Sanctum Bearer token.",
@@ -383,7 +383,7 @@
         "/api/auth/me": {
             "get": {
                 "tags": [
-                    "Auth & Email OTP"
+                    "10. Auth & Email OTP (التسجيل والدخول)"
                 ],
                 "summary": "بيانات المستخدم الحالي",
                 "description": "Return the authenticated user profile via Sanctum Bearer token.",
@@ -424,7 +424,7 @@
         "/api/home": {
             "get": {
                 "tags": [
-                    "Public CMS & Landing"
+                    "1. Home Page (الصفحة الرئيسية)"
                 ],
                 "summary": "بيانات الصفحة الرئيسية المجمعة (Aggregate Landing Payload)",
                 "description": "Return the active home page with its active sections, featured modules, solutions, sectors, pricing_plans, and grouped settings in one request.",
@@ -494,7 +494,7 @@
         "/api/pages/{slug}": {
             "get": {
                 "tags": [
-                    "Public CMS & Landing"
+                    "2. Pages & Sections (الصفحات والأقسام)"
                 ],
                 "summary": "جلب صفحة معينة مع أقسامها النشطة",
                 "description": "Fetch an active CMS page by slug (e.g. home, features, solutions, sectors, pricing, tutorials, about, contact) with active ordered sections.",
@@ -552,7 +552,7 @@
         "/api/modules": {
             "get": {
                 "tags": [
-                    "Public CMS & Landing"
+                    "3. Modules & Features (صفحة الوحدات والمميزات)"
                 ],
                 "summary": "قائمة وحدات نظام صحصح النشطة",
                 "description": "List active ERP modules ordered by sort_order. Optionally filter featured modules.",
@@ -604,7 +604,7 @@
         "/api/modules/{slug}": {
             "get": {
                 "tags": [
-                    "Public CMS & Landing"
+                    "3. Modules & Features (صفحة الوحدات والمميزات)"
                 ],
                 "summary": "تفاصيل وحدة معينة مع المميزات والشروحات المرتبطة",
                 "description": "Fetch a single active module by slug along with its active features and tutorials.",
@@ -668,7 +668,7 @@
         "/api/features": {
             "get": {
                 "tags": [
-                    "Public CMS & Landing"
+                    "3. Modules & Features (صفحة الوحدات والمميزات)"
                 ],
                 "summary": "قائمة المميزات النشطة",
                 "description": "List active features ordered by sort_order. Supports optional module_slug and featured filters.",
@@ -728,7 +728,7 @@
         "/api/solutions": {
             "get": {
                 "tags": [
-                    "Public CMS & Landing"
+                    "4. Solutions Page (صفحة الحلول)"
                 ],
                 "summary": "قائمة الحلول ومسارات العمل",
                 "description": "List active business solutions with workflow_steps ordered by sort_order.",
@@ -765,7 +765,7 @@
         "/api/sectors": {
             "get": {
                 "tags": [
-                    "Public CMS & Landing"
+                    "5. Sectors Page (صفحة القطاعات)"
                 ],
                 "summary": "قائمة القطاعات المخدومة",
                 "description": "List active business sectors ordered by sort_order.",
@@ -799,7 +799,7 @@
         "/api/pricing-plans": {
             "get": {
                 "tags": [
-                    "Public CMS & Landing"
+                    "6. Pricing Page (صفحة الأسعار والباقات)"
                 ],
                 "summary": "قائمة باقات الأسعار النشطة",
                 "description": "List active pricing plans ordered by sort_order.",
@@ -838,7 +838,7 @@
         "/api/tutorials": {
             "get": {
                 "tags": [
-                    "Public CMS & Landing"
+                    "7. Tutorials Page (صفحة مركز الشروحات)"
                 ],
                 "summary": "قائمة الشروحات والأدلة التعليمية",
                 "description": "List active tutorials ordered by sort_order. Supports optional module_slug, type, and featured filters.",
@@ -908,7 +908,7 @@
         "/api/settings": {
             "get": {
                 "tags": [
-                    "Public CMS & Landing"
+                    "9. Global Settings (الإعدادات العامة)"
                 ],
                 "summary": "إعدادات الموقع العامة مجمعة حسب المجموعة",
                 "description": "Return site settings grouped by group (general, contact, social, seo, branding) with image/boolean/json casting.",
@@ -947,7 +947,7 @@
         "/api/contact-messages": {
             "post": {
                 "tags": [
-                    "Contact & Leads"
+                    "8. Contact Page (صفحة تواصل معنا)"
                 ],
                 "summary": "إرسال رسالة تواصل أو طلب عرض توضيحي أو باقة مخصصة",
                 "description": "Rate-limited (10 requests/min). Requires full_name, message, and either email or phone.",
@@ -1039,16 +1039,44 @@
     },
     "tags": [
         {
-            "name": "Auth & Email OTP",
-            "description": "التسجيل، تأكيد البريد الإلكتروني عبر رمز OTP، تسجيل الدخول، وجلب بيانات المستخدم (Sanctum Bearer)."
+            "name": "1. Home Page (الصفحة الرئيسية)",
+            "description": "نقطة النهاية المجمعة لتحميل بيانات الصفحة الرئيسية دفعة واحدة (Hero، الأقسام، الوحدات المميزة، الحلول، القطاعات، الباقات، الإعدادات)."
         },
         {
-            "name": "Public CMS & Landing",
-            "description": "نقاط النهاية العامة لعرض الصفحات، وحدات النظام، المميزات، الحلول، القطاعات، الأسعار، الشروحات، والإعدادات."
+            "name": "2. Pages & Sections (الصفحات والأقسام)",
+            "description": "جلب بيانات أي صفحة (home, features, solutions, sectors, pricing, tutorials, about, contact) مع أقسامها النشطة."
         },
         {
-            "name": "Contact & Leads",
-            "description": "استقبال طلبات التواصل والعروض التوضيحية والباقات المخصصة."
+            "name": "3. Modules & Features (صفحة الوحدات والمميزات)",
+            "description": "عرض وحدات النظام الـ 13 وتفاصيل كل وحدة والمميزات المرتبطة بها مع فلاتر البحث."
+        },
+        {
+            "name": "4. Solutions Page (صفحة الحلول)",
+            "description": "عرض حلول الأعمال ومسارات العمل (Workflow Steps) المرتبطة بوحدات النظام."
+        },
+        {
+            "name": "5. Sectors Page (صفحة القطاعات)",
+            "description": "عرض القطاعات المخدومة (التجزئة، الجملة، المطاعم، المقاولات، التصنيع) وأبرز مميزات كل قطاع."
+        },
+        {
+            "name": "6. Pricing Page (صفحة الأسعار والباقات)",
+            "description": "عرض باقات الاشتراك الشهرية والسنوية ومميزات كل باقة."
+        },
+        {
+            "name": "7. Tutorials Page (صفحة مركز الشروحات)",
+            "description": "عرض الفيديوهات والمقالات والأدلة الإرشادية مع فلاتر حسب الوحدة والنوع."
+        },
+        {
+            "name": "8. Contact Page (صفحة تواصل معنا)",
+            "description": "استقبال رسائل التواصل وطلبات العروض التوضيحية والباقات المخصصة."
+        },
+        {
+            "name": "9. Global Settings (الإعدادات العامة)",
+            "description": "إعدادات المنصة المجمعة (عام، بيانات التواصل، الروابط الاجتماعية، SEO، الهوية البصرية)."
+        },
+        {
+            "name": "10. Auth & Email OTP (التسجيل والدخول)",
+            "description": "التسجيل، تأكيد البريد الإلكتروني عبر رمز OTP، إعادة الإرسال، تسجيل الدخول، وجلب بيانات المستخدم (Sanctum Bearer)."
         }
     ],
     "components": {

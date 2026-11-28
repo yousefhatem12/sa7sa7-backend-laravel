@@ -24,7 +24,7 @@ class Sa7sa7Controller extends Controller
         path: '/api/home',
         summary: 'بيانات الصفحة الرئيسية المجمعة (Aggregate Landing Payload)',
         description: 'Return the active home page with its active sections, featured modules, solutions, sectors, pricing_plans, and grouped settings in one request.',
-        tags: ['Public CMS & Landing'],
+        tags: ['1. Home Page (الصفحة الرئيسية)'],
         responses: [
             new OA\Response(
                 response: 200,
@@ -100,7 +100,7 @@ class Sa7sa7Controller extends Controller
         path: '/api/pages/{slug}',
         summary: 'جلب صفحة معينة مع أقسامها النشطة',
         description: 'Fetch an active CMS page by slug (e.g. home, features, solutions, sectors, pricing, tutorials, about, contact) with active ordered sections.',
-        tags: ['Public CMS & Landing'],
+        tags: ['2. Pages & Sections (الصفحات والأقسام)'],
         parameters: [
             new OA\Parameter(name: 'slug', in: 'path', required: true, schema: new OA\Schema(type: 'string'), example: 'home'),
         ],
@@ -147,7 +147,7 @@ class Sa7sa7Controller extends Controller
         path: '/api/modules',
         summary: 'قائمة وحدات نظام صحصح النشطة',
         description: 'List active ERP modules ordered by sort_order. Optionally filter featured modules.',
-        tags: ['Public CMS & Landing'],
+        tags: ['3. Modules & Features (صفحة الوحدات والمميزات)'],
         parameters: [
             new OA\Parameter(name: 'featured', in: 'query', required: false, description: 'Filter featured modules (1 or true)', schema: new OA\Schema(type: 'boolean'), example: 1),
         ],
@@ -192,7 +192,7 @@ class Sa7sa7Controller extends Controller
         path: '/api/modules/{slug}',
         summary: 'تفاصيل وحدة معينة مع المميزات والشروحات المرتبطة',
         description: 'Fetch a single active module by slug along with its active features and tutorials.',
-        tags: ['Public CMS & Landing'],
+        tags: ['3. Modules & Features (صفحة الوحدات والمميزات)'],
         parameters: [
             new OA\Parameter(name: 'slug', in: 'path', required: true, schema: new OA\Schema(type: 'string'), example: 'accounting'),
         ],
@@ -243,7 +243,7 @@ class Sa7sa7Controller extends Controller
         path: '/api/features',
         summary: 'قائمة المميزات النشطة',
         description: 'List active features ordered by sort_order. Supports optional module_slug and featured filters.',
-        tags: ['Public CMS & Landing'],
+        tags: ['3. Modules & Features (صفحة الوحدات والمميزات)'],
         parameters: [
             new OA\Parameter(name: 'module_slug', in: 'query', required: false, description: 'Filter by module slug', schema: new OA\Schema(type: 'string'), example: 'accounting'),
             new OA\Parameter(name: 'featured', in: 'query', required: false, description: 'Filter featured features (1 or true)', schema: new OA\Schema(type: 'boolean'), example: 1),
@@ -292,7 +292,7 @@ class Sa7sa7Controller extends Controller
         path: '/api/solutions',
         summary: 'قائمة الحلول ومسارات العمل',
         description: 'List active business solutions with workflow_steps ordered by sort_order.',
-        tags: ['Public CMS & Landing'],
+        tags: ['4. Solutions Page (صفحة الحلول)'],
         responses: [
             new OA\Response(
                 response: 200,
@@ -330,7 +330,7 @@ class Sa7sa7Controller extends Controller
         path: '/api/sectors',
         summary: 'قائمة القطاعات المخدومة',
         description: 'List active business sectors ordered by sort_order.',
-        tags: ['Public CMS & Landing'],
+        tags: ['5. Sectors Page (صفحة القطاعات)'],
         responses: [
             new OA\Response(
                 response: 200,
@@ -366,7 +366,7 @@ class Sa7sa7Controller extends Controller
         path: '/api/pricing-plans',
         summary: 'قائمة باقات الأسعار النشطة',
         description: 'List active pricing plans ordered by sort_order.',
-        tags: ['Public CMS & Landing'],
+        tags: ['6. Pricing Page (صفحة الأسعار والباقات)'],
         responses: [
             new OA\Response(
                 response: 200,
@@ -406,7 +406,7 @@ class Sa7sa7Controller extends Controller
         path: '/api/tutorials',
         summary: 'قائمة الشروحات والأدلة التعليمية',
         description: 'List active tutorials ordered by sort_order. Supports optional module_slug, type, and featured filters.',
-        tags: ['Public CMS & Landing'],
+        tags: ['7. Tutorials Page (صفحة مركز الشروحات)'],
         parameters: [
             new OA\Parameter(name: 'module_slug', in: 'query', required: false, description: 'Filter by module slug', schema: new OA\Schema(type: 'string'), example: 'accounting'),
             new OA\Parameter(name: 'type', in: 'query', required: false, description: 'Filter by content type', schema: new OA\Schema(type: 'string', enum: ['video', 'article', 'guide']), example: 'video'),
@@ -457,7 +457,7 @@ class Sa7sa7Controller extends Controller
         path: '/api/settings',
         summary: 'إعدادات الموقع العامة مجمعة حسب المجموعة',
         description: 'Return site settings grouped by group (general, contact, social, seo, branding) with image/boolean/json casting.',
-        tags: ['Public CMS & Landing'],
+        tags: ['9. Global Settings (الإعدادات العامة)'],
         responses: [
             new OA\Response(
                 response: 200,
@@ -485,7 +485,7 @@ class Sa7sa7Controller extends Controller
         path: '/api/contact-messages',
         summary: 'إرسال رسالة تواصل أو طلب عرض توضيحي أو باقة مخصصة',
         description: 'Rate-limited (10 requests/min). Requires full_name, message, and either email or phone.',
-        tags: ['Contact & Leads'],
+        tags: ['8. Contact Page (صفحة تواصل معنا)'],
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(

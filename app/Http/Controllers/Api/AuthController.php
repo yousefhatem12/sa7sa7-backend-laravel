@@ -21,7 +21,7 @@ class AuthController extends Controller
         path: '/api/auth/register',
         summary: 'تسجيل مستخدم جديد وإرسال رمز تحقق OTP عبر البريد الإلكتروني',
         description: 'Register a new unverified user and send a 6-digit OTP to their email (expires in 10 minutes). In non-production with APP_DEBUG=true, otp_debug is returned.',
-        tags: ['Auth & Email OTP'],
+        tags: ['10. Auth & Email OTP (التسجيل والدخول)'],
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
@@ -108,7 +108,7 @@ class AuthController extends Controller
         path: '/api/auth/verify-otp',
         summary: 'تفعيل الحساب عبر رمز التحقق OTP وإصدار توكن Sanctum',
         description: 'Verify the 6-digit email OTP, set email_verified_at, clear OTP fields, and return a Bearer token.',
-        tags: ['Auth & Email OTP'],
+        tags: ['10. Auth & Email OTP (التسجيل والدخول)'],
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
@@ -195,7 +195,7 @@ class AuthController extends Controller
         path: '/api/auth/resend-otp',
         summary: 'إعادة إرسال رمز التحقق إلى البريد الإلكتروني',
         description: 'Rate-limited (5 requests/min). Generates a new 6-digit OTP for unverified users.',
-        tags: ['Auth & Email OTP'],
+        tags: ['10. Auth & Email OTP (التسجيل والدخول)'],
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
@@ -283,7 +283,7 @@ class AuthController extends Controller
         path: '/api/auth/login',
         summary: 'تسجيل الدخول بالبريد الإلكتروني وكلمة المرور',
         description: 'Authenticate a verified user and return a Sanctum Bearer token. Returns 403 OTP_NOT_VERIFIED if email is not verified yet.',
-        tags: ['Auth & Email OTP'],
+        tags: ['10. Auth & Email OTP (التسجيل والدخول)'],
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
@@ -381,7 +381,7 @@ class AuthController extends Controller
         summary: 'تسجيل الخروج وإلغاء التوكن الحالي',
         description: 'Revoke the current Sanctum Bearer token.',
         security: [['bearerAuth' => []]],
-        tags: ['Auth & Email OTP'],
+        tags: ['10. Auth & Email OTP (التسجيل والدخول)'],
         responses: [
             new OA\Response(
                 response: 200,
@@ -411,7 +411,7 @@ class AuthController extends Controller
         summary: 'بيانات المستخدم الحالي',
         description: 'Return the authenticated user profile via Sanctum Bearer token.',
         security: [['bearerAuth' => []]],
-        tags: ['Auth & Email OTP'],
+        tags: ['10. Auth & Email OTP (التسجيل والدخول)'],
         responses: [
             new OA\Response(
                 response: 200,

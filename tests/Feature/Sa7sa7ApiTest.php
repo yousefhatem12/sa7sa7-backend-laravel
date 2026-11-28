@@ -311,6 +311,9 @@ class Sa7sa7ApiTest extends TestCase
         $spec = $specResponse->json();
         $this->assertArrayHasKey('paths', $spec);
         $this->assertCount(17, $spec['paths']);
+        $this->assertCount(10, $spec['tags'] ?? []);
+        $this->assertSame('1. Home Page (الصفحة الرئيسية)', $spec['tags'][0]['name']);
+        $this->assertSame('10. Auth & Email OTP (التسجيل والدخول)', $spec['tags'][9]['name']);
         $this->assertArrayHasKey('/api/auth/register', $spec['paths']);
         $this->assertArrayHasKey('/api/home', $spec['paths']);
         $this->assertArrayHasKey('bearerAuth', $spec['components']['securitySchemes'] ?? []);
