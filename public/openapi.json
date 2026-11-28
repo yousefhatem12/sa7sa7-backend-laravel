@@ -1,0 +1,1064 @@
+{
+    "openapi": "3.0.0",
+    "info": {
+        "title": "Sa7sa7 Cloud ERP & CMS API",
+        "description": "توثيق واجهات برمجة التطبيقات الخاصة بمنظومة صحصح السحابية (المصادقة عبر رمز التحقق بالبريد الإلكتروني + واجهات المحتوى العامة).",
+        "contact": {
+            "name": "Sa7sa7 Engineering",
+            "email": "info@sa7sa7.com"
+        },
+        "version": "1.0.0"
+    },
+    "servers": [
+        {
+            "url": "/",
+            "description": "Current API Server"
+        }
+    ],
+    "paths": {
+        "/api/auth/register": {
+            "post": {
+                "tags": [
+                    "Auth & Email OTP"
+                ],
+                "summary": "تسجيل مستخدم جديد وإرسال رمز تحقق OTP عبر البريد الإلكتروني",
+                "description": "Register a new unverified user and send a 6-digit OTP to their email (expires in 10 minutes). In non-production with APP_DEBUG=true, otp_debug is returned.",
+                "operationId": "c7bb21a0d87049e161b8e4c9b0d909f2",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "أحمد علي"
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "example": "ahmed.erp@gmail.com"
+                                    },
+                                    "phone": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "example": "01012345678"
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "format": "password",
+                                        "minLength": 8,
+                                        "example": "SecretPass123!"
+                                    }
+                                },
+                                "required": [
+                                    "name",
+                                    "email",
+                                    "password"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "User created and OTP sent to email",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "status": "success",
+                                    "message": "تم إنشاء الحساب وإرسال رمز التحقق إلى بريدك الإلكتروني.",
+                                    "data": {
+                                        "user": {
+                                            "id": 2,
+                                            "name": "أحمد علي",
+                                            "email": "ahmed.erp@gmail.com",
+                                            "phone": "01012345678",
+                                            "email_verified_at": null,
+                                            "created_at": "2026-11-28T13:30:00+00:00"
+                                        },
+                                        "otp_expires_in_minutes": 10,
+                                        "otp_debug": "482910"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error (e.g., duplicate email)",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "message": "The email has already been taken.",
+                                    "errors": {
+                                        "email": [
+                                            "The email has already been taken."
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/auth/verify-otp": {
+            "post": {
+                "tags": [
+                    "Auth & Email OTP"
+                ],
+                "summary": "تفعيل الحساب عبر رمز التحقق OTP وإصدار توكن Sanctum",
+                "description": "Verify the 6-digit email OTP, set email_verified_at, clear OTP fields, and return a Bearer token.",
+                "operationId": "abcb5741589707b15c7ecac7a67c13aa",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "example": "ahmed.erp@gmail.com"
+                                    },
+                                    "otp": {
+                                        "type": "string",
+                                        "pattern": "^\\d{6}$",
+                                        "example": "482910"
+                                    }
+                                },
+                                "required": [
+                                    "email",
+                                    "otp"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Account verified and Bearer token issued",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "status": "success",
+                                    "message": "تم تفعيل الحساب بنجاح.",
+                                    "data": {
+                                        "token": "1|sanctum_plain_text_token_example",
+                                        "token_type": "Bearer",
+                                        "user": {
+                                            "id": 2,
+                                            "name": "أحمد علي",
+                                            "email": "ahmed.erp@gmail.com",
+                                            "phone": "01012345678",
+                                            "email_verified_at": "2026-11-28T13:32:00+00:00",
+                                            "created_at": "2026-11-28T13:30:00+00:00"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Invalid or expired OTP",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "status": "error",
+                                    "code": "INVALID_OTP",
+                                    "message": "رمز التحقق غير صحيح."
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/auth/resend-otp": {
+            "post": {
+                "tags": [
+                    "Auth & Email OTP"
+                ],
+                "summary": "إعادة إرسال رمز التحقق إلى البريد الإلكتروني",
+                "description": "Rate-limited (5 requests/min). Generates a new 6-digit OTP for unverified users.",
+                "operationId": "97c388571700f6d6d5ad133cd096195b",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "example": "ahmed.erp@gmail.com"
+                                    }
+                                },
+                                "required": [
+                                    "email"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Fresh OTP sent",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "status": "success",
+                                    "message": "تم إرسال رمز تحقق جديد إلى بريدك الإلكتروني.",
+                                    "data": {
+                                        "otp_expires_in_minutes": 10,
+                                        "otp_debug": "917304"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "User not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "status": "error",
+                                    "code": "USER_NOT_FOUND",
+                                    "message": "لم يتم العثور على مستخدم بهذا البريد الإلكتروني."
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "User already verified or validation error",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "status": "error",
+                                    "code": "ALREADY_VERIFIED",
+                                    "message": "الحساب مفعل بالفعل."
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many OTP resend attempts (5/min limit)"
+                    }
+                }
+            }
+        },
+        "/api/auth/login": {
+            "post": {
+                "tags": [
+                    "Auth & Email OTP"
+                ],
+                "summary": "تسجيل الدخول بالبريد الإلكتروني وكلمة المرور",
+                "description": "Authenticate a verified user and return a Sanctum Bearer token. Returns 403 OTP_NOT_VERIFIED if email is not verified yet.",
+                "operationId": "dd51a484b7fa0f97c7680fdbde14cf5f",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "example": "ahmed.erp@gmail.com"
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "format": "password",
+                                        "example": "SecretPass123!"
+                                    }
+                                },
+                                "required": [
+                                    "email",
+                                    "password"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Authenticated successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "status": "success",
+                                    "message": "تم تسجيل الدخول بنجاح.",
+                                    "data": {
+                                        "token": "2|sanctum_plain_text_token_example",
+                                        "token_type": "Bearer",
+                                        "user": {
+                                            "id": 2,
+                                            "name": "أحمد علي",
+                                            "email": "ahmed.erp@gmail.com",
+                                            "phone": "01012345678",
+                                            "email_verified_at": "2026-11-28T13:32:00+00:00",
+                                            "created_at": "2026-11-28T13:30:00+00:00"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Invalid credentials",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "status": "error",
+                                    "code": "INVALID_CREDENTIALS",
+                                    "message": "بيانات الدخول غير صحيحة."
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Email OTP not verified yet",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "status": "error",
+                                    "code": "OTP_NOT_VERIFIED",
+                                    "message": "يرجى تأكيد البريد الإلكتروني باستخدام رمز التحقق أولاً."
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error"
+                    }
+                }
+            }
+        },
+        "/api/auth/logout": {
+            "post": {
+                "tags": [
+                    "Auth & Email OTP"
+                ],
+                "summary": "تسجيل الخروج وإلغاء التوكن الحالي",
+                "description": "Revoke the current Sanctum Bearer token.",
+                "operationId": "df9bdc6c7a6d9f20b983526b2ec0f698",
+                "responses": {
+                    "200": {
+                        "description": "Logged out",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "status": "success",
+                                    "message": "تم تسجيل الخروج بنجاح."
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/auth/me": {
+            "get": {
+                "tags": [
+                    "Auth & Email OTP"
+                ],
+                "summary": "بيانات المستخدم الحالي",
+                "description": "Return the authenticated user profile via Sanctum Bearer token.",
+                "operationId": "b5de204f5e452ef51327c691aa99e77c",
+                "responses": {
+                    "200": {
+                        "description": "Authenticated user data",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "status": "success",
+                                    "data": {
+                                        "user": {
+                                            "id": 2,
+                                            "name": "أحمد علي",
+                                            "email": "ahmed.erp@gmail.com",
+                                            "phone": "01012345678",
+                                            "email_verified_at": "2026-11-28T13:32:00+00:00",
+                                            "created_at": "2026-11-28T13:30:00+00:00"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/home": {
+            "get": {
+                "tags": [
+                    "Public CMS & Landing"
+                ],
+                "summary": "بيانات الصفحة الرئيسية المجمعة (Aggregate Landing Payload)",
+                "description": "Return the active home page with its active sections, featured modules, solutions, sectors, pricing_plans, and grouped settings in one request.",
+                "operationId": "3dc64b4ad514cc0f6b1ad143d8ad0b3f",
+                "responses": {
+                    "200": {
+                        "description": "Combined landing page payload",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "status": "success",
+                                    "data": {
+                                        "page": {
+                                            "id": 1,
+                                            "title": "الرئيسية",
+                                            "slug": "home",
+                                            "hero_title": "أدر شركتك بذكاء وسلاسة مع صحصح ERP السحابي",
+                                            "hero_image": null,
+                                            "sections": [
+                                                {
+                                                    "section_key": "why_sa7sa7",
+                                                    "title": "ليه صحصح؟",
+                                                    "items": []
+                                                }
+                                            ]
+                                        },
+                                        "modules": [
+                                            {
+                                                "code": "ACC",
+                                                "name": "المحاسبة العامة",
+                                                "slug": "accounting"
+                                            }
+                                        ],
+                                        "solutions": [
+                                            {
+                                                "title": "أتمتة دورة المبيعات والتحصيل",
+                                                "slug": "order-to-cash-automation"
+                                            }
+                                        ],
+                                        "sectors": [
+                                            {
+                                                "name": "تجارة التجزئة والسوبر ماركت",
+                                                "slug": "retail-supermarkets"
+                                            }
+                                        ],
+                                        "pricing_plans": [
+                                            {
+                                                "name": "باقة النمو",
+                                                "slug": "growth",
+                                                "monthly_price": "3490.00"
+                                            }
+                                        ],
+                                        "settings": {
+                                            "general": {
+                                                "site_name": "صحصح ERP"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/pages/{slug}": {
+            "get": {
+                "tags": [
+                    "Public CMS & Landing"
+                ],
+                "summary": "جلب صفحة معينة مع أقسامها النشطة",
+                "description": "Fetch an active CMS page by slug (e.g. home, features, solutions, sectors, pricing, tutorials, about, contact) with active ordered sections.",
+                "operationId": "bc48de5bd7f7e0f4c33b36d42fafb094",
+                "parameters": [
+                    {
+                        "name": "slug",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "example": "home"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Page found",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "status": "success",
+                                    "data": {
+                                        "id": 1,
+                                        "title": "الرئيسية",
+                                        "slug": "home",
+                                        "hero_image": null,
+                                        "sections": [
+                                            {
+                                                "section_key": "why_sa7sa7",
+                                                "title": "ليه صحصح؟"
+                                            }
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Page not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "status": "error",
+                                    "message": "Page not found."
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/modules": {
+            "get": {
+                "tags": [
+                    "Public CMS & Landing"
+                ],
+                "summary": "قائمة وحدات نظام صحصح النشطة",
+                "description": "List active ERP modules ordered by sort_order. Optionally filter featured modules.",
+                "operationId": "95fef9b6b63f3195619e0eeb6e6fa518",
+                "parameters": [
+                    {
+                        "name": "featured",
+                        "in": "query",
+                        "description": "Filter featured modules (1 or true)",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean"
+                        },
+                        "example": 1
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Modules list",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "status": "success",
+                                    "data": [
+                                        {
+                                            "id": 1,
+                                            "code": "ACC",
+                                            "name": "المحاسبة العامة",
+                                            "slug": "accounting",
+                                            "icon": "heroicon-o-calculator",
+                                            "image": null,
+                                            "connected_modules": [
+                                                "SALES",
+                                                "PUR",
+                                                "INV"
+                                            ],
+                                            "is_featured": true,
+                                            "sort_order": 1
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/modules/{slug}": {
+            "get": {
+                "tags": [
+                    "Public CMS & Landing"
+                ],
+                "summary": "تفاصيل وحدة معينة مع المميزات والشروحات المرتبطة",
+                "description": "Fetch a single active module by slug along with its active features and tutorials.",
+                "operationId": "8fe1353338223d977403328ab37d585e",
+                "parameters": [
+                    {
+                        "name": "slug",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "example": "accounting"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Module details",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "status": "success",
+                                    "data": {
+                                        "id": 1,
+                                        "code": "ACC",
+                                        "name": "المحاسبة العامة",
+                                        "slug": "accounting",
+                                        "features": [
+                                            {
+                                                "title": "القيود المحاسبية التلقائية",
+                                                "slug": "auto-journal-entries"
+                                            }
+                                        ],
+                                        "tutorials": [
+                                            {
+                                                "title": "إعداد شجرة الحسابات والأرصدة الافتتاحية في 10 دقائق",
+                                                "slug": "setup-chart-of-accounts"
+                                            }
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Module not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "status": "error",
+                                    "message": "Module not found."
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/features": {
+            "get": {
+                "tags": [
+                    "Public CMS & Landing"
+                ],
+                "summary": "قائمة المميزات النشطة",
+                "description": "List active features ordered by sort_order. Supports optional module_slug and featured filters.",
+                "operationId": "409a52d90492a84a1388f093b1acc59a",
+                "parameters": [
+                    {
+                        "name": "module_slug",
+                        "in": "query",
+                        "description": "Filter by module slug",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "example": "accounting"
+                    },
+                    {
+                        "name": "featured",
+                        "in": "query",
+                        "description": "Filter featured features (1 or true)",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean"
+                        },
+                        "example": 1
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Features list",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "status": "success",
+                                    "data": [
+                                        {
+                                            "id": 1,
+                                            "module_id": 1,
+                                            "title": "القيود المحاسبية التلقائية",
+                                            "slug": "auto-journal-entries",
+                                            "is_featured": true,
+                                            "module": {
+                                                "id": 1,
+                                                "code": "ACC",
+                                                "name": "المحاسبة العامة",
+                                                "slug": "accounting"
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/solutions": {
+            "get": {
+                "tags": [
+                    "Public CMS & Landing"
+                ],
+                "summary": "قائمة الحلول ومسارات العمل",
+                "description": "List active business solutions with workflow_steps ordered by sort_order.",
+                "operationId": "4ed5a88163824033aecd66356eadf630",
+                "responses": {
+                    "200": {
+                        "description": "Solutions list",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "status": "success",
+                                    "data": [
+                                        {
+                                            "id": 1,
+                                            "title": "أتمتة دورة المبيعات والتحصيل",
+                                            "slug": "order-to-cash-automation",
+                                            "workflow_steps": [
+                                                {
+                                                    "title": "تسجيل العميل وعرض السعر",
+                                                    "module": "CRM",
+                                                    "description": "متابعة فرصة البيع."
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/sectors": {
+            "get": {
+                "tags": [
+                    "Public CMS & Landing"
+                ],
+                "summary": "قائمة القطاعات المخدومة",
+                "description": "List active business sectors ordered by sort_order.",
+                "operationId": "cce0da40a44e1b7648fbfda9e523a1d3",
+                "responses": {
+                    "200": {
+                        "description": "Sectors list",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "status": "success",
+                                    "data": [
+                                        {
+                                            "id": 1,
+                                            "name": "تجارة التجزئة والسوبر ماركت",
+                                            "slug": "retail-supermarkets",
+                                            "highlights": [
+                                                "كاشير سريع بالباركود",
+                                                "تتبع تواريخ الصلاحية"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/pricing-plans": {
+            "get": {
+                "tags": [
+                    "Public CMS & Landing"
+                ],
+                "summary": "قائمة باقات الأسعار النشطة",
+                "description": "List active pricing plans ordered by sort_order.",
+                "operationId": "2ba49a3b9447cc6b30a152b928aa6872",
+                "responses": {
+                    "200": {
+                        "description": "Pricing plans list",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "status": "success",
+                                    "data": [
+                                        {
+                                            "id": 2,
+                                            "name": "باقة النمو",
+                                            "slug": "growth",
+                                            "badge": "الأكثر طلباً",
+                                            "monthly_price": "3490.00",
+                                            "yearly_price": "34900.00",
+                                            "currency": "EGP",
+                                            "features_list": [
+                                                "حتى 15 مستخدماً",
+                                                "حتى 5 فروع ومستودعات غير محدودة"
+                                            ],
+                                            "is_featured": true
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/tutorials": {
+            "get": {
+                "tags": [
+                    "Public CMS & Landing"
+                ],
+                "summary": "قائمة الشروحات والأدلة التعليمية",
+                "description": "List active tutorials ordered by sort_order. Supports optional module_slug, type, and featured filters.",
+                "operationId": "69db9441ae7fe2d12ad5f33feff6baf6",
+                "parameters": [
+                    {
+                        "name": "module_slug",
+                        "in": "query",
+                        "description": "Filter by module slug",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "example": "accounting"
+                    },
+                    {
+                        "name": "type",
+                        "in": "query",
+                        "description": "Filter by content type",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "video",
+                                "article",
+                                "guide"
+                            ]
+                        },
+                        "example": "video"
+                    },
+                    {
+                        "name": "featured",
+                        "in": "query",
+                        "description": "Filter featured tutorials (1 or true)",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean"
+                        },
+                        "example": 1
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Tutorials list",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "status": "success",
+                                    "data": [
+                                        {
+                                            "id": 2,
+                                            "title": "شرح عملي لتشغيل شاشة الكاشير وإغلاق الوردية",
+                                            "slug": "pos-shift-closing-video",
+                                            "type": "video",
+                                            "duration": "06:30",
+                                            "thumbnail": null
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/settings": {
+            "get": {
+                "tags": [
+                    "Public CMS & Landing"
+                ],
+                "summary": "إعدادات الموقع العامة مجمعة حسب المجموعة",
+                "description": "Return site settings grouped by group (general, contact, social, seo, branding) with image/boolean/json casting.",
+                "operationId": "dc3c3b8c9f8c86c2ede2a0604058a34e",
+                "responses": {
+                    "200": {
+                        "description": "Grouped settings",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "status": "success",
+                                    "data": {
+                                        "general": {
+                                            "site_name": "صحصح ERP",
+                                            "default_currency": "EGP"
+                                        },
+                                        "contact": {
+                                            "contact_email": "info@sa7sa7.com",
+                                            "contact_phone": "+20 100 000 0000"
+                                        },
+                                        "social": {
+                                            "social_linkedin": "https://linkedin.com/company/sa7sa7"
+                                        },
+                                        "seo": {
+                                            "seo_default_title": "صحصح ERP | نظام إدارة موارد الشركات السحابي"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/contact-messages": {
+            "post": {
+                "tags": [
+                    "Contact & Leads"
+                ],
+                "summary": "إرسال رسالة تواصل أو طلب عرض توضيحي أو باقة مخصصة",
+                "description": "Rate-limited (10 requests/min). Requires full_name, message, and either email or phone.",
+                "operationId": "8ae591ff66f92ee3bcc44f4862806547",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "full_name": {
+                                        "type": "string",
+                                        "example": "أحمد محمد"
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "nullable": true,
+                                        "example": "ahmed@example.com"
+                                    },
+                                    "phone": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "example": "01012345678"
+                                    },
+                                    "company_name": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "example": "شركة النجاح"
+                                    },
+                                    "sector_name": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "example": "تجارة التجزئة"
+                                    },
+                                    "request_type": {
+                                        "type": "string",
+                                        "enum": [
+                                            "contact",
+                                            "demo_request",
+                                            "custom_plan"
+                                        ],
+                                        "example": "demo_request"
+                                    },
+                                    "message": {
+                                        "type": "string",
+                                        "example": "نرغب في تجربة النظام لـ 3 فروع."
+                                    }
+                                },
+                                "required": [
+                                    "full_name",
+                                    "message"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Contact message saved with status=new",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "status": "success",
+                                    "message": "تم استلام رسالتك بنجاح، سيتواصل معك فريقنا قريباً.",
+                                    "data": {
+                                        "id": 1,
+                                        "full_name": "أحمد محمد",
+                                        "email": "ahmed@example.com",
+                                        "phone": "01012345678",
+                                        "request_type": "demo_request",
+                                        "status": "new"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error"
+                    },
+                    "429": {
+                        "description": "Rate limit exceeded (10/min)"
+                    }
+                }
+            }
+        }
+    },
+    "tags": [
+        {
+            "name": "Auth & Email OTP",
+            "description": "التسجيل، تأكيد البريد الإلكتروني عبر رمز OTP، تسجيل الدخول، وجلب بيانات المستخدم (Sanctum Bearer)."
+        },
+        {
+            "name": "Public CMS & Landing",
+            "description": "نقاط النهاية العامة لعرض الصفحات، وحدات النظام، المميزات، الحلول، القطاعات، الأسعار، الشروحات، والإعدادات."
+        },
+        {
+            "name": "Contact & Leads",
+            "description": "استقبال طلبات التواصل والعروض التوضيحية والباقات المخصصة."
+        }
+    ],
+    "components": {
+        "securitySchemes": {
+            "bearerAuth": {
+                "type": "http",
+                "scheme": "bearer",
+                "bearerFormat": "Sanctum",
+                "description": "Sanctum Bearer token obtained from /api/auth/verify-otp or /api/auth/login."
+            }
+        }
+    }
+}
