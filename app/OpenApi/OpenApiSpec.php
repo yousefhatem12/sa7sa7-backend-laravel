@@ -54,4 +54,28 @@ use OpenApi\Attributes as OA;
     name: '10. Auth & Email OTP (التسجيل والدخول)',
     description: 'التسجيل، تأكيد البريد الإلكتروني عبر رمز OTP، إعادة الإرسال، تسجيل الدخول، وجلب بيانات المستخدم (Sanctum Bearer).'
 )]
+#[OA\Tag(
+    name: 'Advantages',
+    description: 'واجهات قسم المميزات (Advantages) — البداية (Hero) والخصائص والمكونات التفصيلية.'
+)]
+#[OA\Tag(
+    name: 'Sectors',
+    description: 'واجهات قسم القطاعات (Sectors) — البداية (Hero) وتفاصيل القطاعات.'
+)]
+#[OA\Tag(
+    name: 'Pricing',
+    description: 'واجهات قسم الأسعار (Pricing) — البداية (Hero) والباقات والمقارنات.'
+)]
+#[OA\Tag(
+    name: 'Explain',
+    description: 'واجهات قسم الشرح ودليل الاستخدام (Explain / User Guide) — البداية (Hero) ومواضيع الدليل والبحث.'
+)]
+#[OA\Tag(
+    name: 'About Us (من نحن)',
+    description: 'واجهات صفحة من نحن (About Us) — قسم البداية (Hero) وبقية أقسام الصفحة التعريفية.'
+)]
+#[OA\Tag(
+    name: 'Contact Us (تواصل معنا)',
+    description: 'واجهات صفحة تواصل معنا (Contact Us) — قسم البداية (Hero) وبقية أقسام الصفحة.'
+)]
 final class OpenApiSpec {}
