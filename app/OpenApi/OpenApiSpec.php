@@ -76,6 +76,10 @@ use OpenApi\Attributes as OA;
 )]
 #[OA\Tag(
     name: 'Contact Us (تواصل معنا)',
-    description: 'واجهات صفحة تواصل معنا (Contact Us) — قسم البداية (Hero) وبقية أقسام الصفحة.'
+    description: 'واجهات صفحة تواصل معنا (Contact Us) — قسم البداية (Hero)، نموذج الاستفسار والواتساب (Inquiry Form)، وبقية أقسام الصفحة.'
+)]
+#[OA\Tag(
+    name: 'Comments & Reviews',
+    description: 'التعليقات والتقييمات — جلب التعليقات المعتمدة، إرسال تعليق جديد يخضع لمراجعة الإدارة، إرسال/تحديث تقييم النجوم (1-5)، وملخص التقييمات. عمليات الإرسال تتطلب Bearer Token (Sanctum) وتحقق Cloudflare Turnstile عبر الحقل cf_turnstile_response (أو captcha_token).'
 )]
 final class OpenApiSpec {}

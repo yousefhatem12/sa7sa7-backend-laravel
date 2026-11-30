@@ -1,0 +1,266 @@
+/*
+ * Sa7sa7 Filament admin theme.
+ * Loaded from AdminPanelProvider::boot() after Filament's core styles/theme.
+ * Plain CSS by design: no Vite manifest dependency for the admin panel.
+ */
+
+:root {
+    /* Brand palette */
+    --sa-n1: #0b1120;
+    --sa-n2: #0f172a;
+    --sa-n3: #131c31;
+    --sa-gold: #c5a46d;
+    --sa-gold-light: #e8d3a2;
+    --sa-text: #eef1f8;
+    --sa-muted: #9fadc7;
+    --sa-border: rgba(255, 255, 255, 0.08);
+    --sa-border-strong: rgba(255, 255, 255, 0.14);
+
+    /* Backwards-compatible aliases used by earlier admin styling. */
+    --n1: var(--sa-n1);
+    --n2: var(--sa-n2);
+    --n3: var(--sa-n3);
+    --g: var(--sa-gold);
+    --g2: var(--sa-gold-light);
+    --tx: var(--sa-text);
+    --mu: var(--sa-muted);
+}
+
+html.dark {
+    color-scheme: dark;
+    background-color: var(--sa-n1);
+}
+
+html.dark body {
+    background-color: var(--sa-n1) !important;
+    color: var(--sa-text) !important;
+    font-family: Tajawal, Cairo, 'Noto Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+}
+
+/* --------------------------------------------------------------------------
+   Brand logo — crisp, proportional, never stretched or clipped
+   -------------------------------------------------------------------------- */
+.fi-logo {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.fi-logo img {
+    width: auto !important;
+    max-width: 100%;
+    height: 2.5rem !important;
+    object-fit: contain;
+    image-rendering: auto;
+    filter: drop-shadow(0 1px 6px rgba(0, 0, 0, 0.35));
+}
+
+.fi-sidebar-header .fi-logo img {
+    max-width: 100%;
+}
+
+.fi-topbar .fi-logo img {
+    height: 2.25rem !important;
+}
+
+/* --------------------------------------------------------------------------
+   Shell surfaces — sidebar, topbar, content, cards, widgets
+   -------------------------------------------------------------------------- */
+html.dark .fi-sidebar,
+html.dark .fi-topbar,
+html.dark .fi-sidebar-header,
+html.dark .fi-main,
+html.dark .fi-page,
+html.dark .fi-modal-window,
+html.dark .fi-dropdown-panel {
+    background-color: var(--sa-n2) !important;
+    color: var(--sa-text) !important;
+    border-color: var(--sa-border) !important;
+    --tw-ring-color: var(--sa-border) !important;
+}
+
+html.dark .fi-main,
+html.dark .fi-page {
+    background-color: var(--sa-n1) !important;
+}
+
+html.dark .fi-sidebar {
+    border-inline-end: 1px solid var(--sa-border) !important;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.22);
+}
+
+html.dark .fi-topbar {
+    border-bottom: 1px solid var(--sa-border) !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.18);
+}
+
+html.dark .fi-section,
+html.dark .fi-card,
+html.dark .fi-widget,
+html.dark .fi-tabs,
+html.dark .fi-input-wrp,
+html.dark .fi-table,
+html.dark .fi-modal-window,
+html.dark .fi-dropdown-panel {
+    background-color: var(--sa-n2) !important;
+    border-color: var(--sa-border) !important;
+    --tw-ring-color: var(--sa-border) !important;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+}
+
+html.dark .fi-section-header,
+html.dark .fi-widget-header,
+html.dark .fi-table thead th {
+    background-color: var(--sa-n3) !important;
+    color: var(--sa-text) !important;
+    border-color: var(--sa-border) !important;
+}
+
+/* --------------------------------------------------------------------------
+   Navigation — readable labels, gold active state, clear hover
+   -------------------------------------------------------------------------- */
+html.dark .fi-sidebar-item,
+html.dark .fi-sidebar-group-label,
+html.dark .fi-topbar-item,
+html.dark .fi-label,
+html.dark .fi-text-muted,
+html.dark .fi-table th {
+    color: var(--sa-muted) !important;
+}
+
+html.dark .fi-sidebar-item {
+    border-radius: 0.5rem;
+    transition: background-color 150ms ease, color 150ms ease;
+}
+
+html.dark .fi-sidebar-item:hover,
+html.dark .fi-topbar-item:hover {
+    background-color: rgba(255, 255, 255, 0.04) !important;
+    color: var(--sa-text) !important;
+}
+
+html.dark .fi-sidebar-item.fi-active,
+html.dark .fi-sidebar-item.fi-active .fi-sidebar-item-label,
+html.dark .fi-sidebar-item-active,
+html.dark .fi-sidebar-item-active .fi-sidebar-item-label {
+    background-color: rgba(197, 164, 109, 0.15) !important;
+    color: var(--sa-gold-light) !important;
+}
+
+html.dark .fi-sidebar-item.fi-active svg,
+html.dark .fi-sidebar-item-active svg {
+    color: var(--sa-gold-light) !important;
+}
+
+html.dark a.fi-link,
+html.dark .fi-link,
+html.dark .fi-link-button {
+    color: var(--sa-gold-light) !important;
+}
+
+/* --------------------------------------------------------------------------
+   Tables — crisp header, visible row hover/selection
+   -------------------------------------------------------------------------- */
+html.dark .fi-table tbody tr {
+    border-color: var(--sa-border) !important;
+    transition: background-color 120ms ease;
+}
+
+html.dark .fi-table tbody tr:hover {
+    background-color: rgba(197, 164, 109, 0.06) !important;
+}
+
+html.dark .fi-table tbody tr.fi-selected,
+html.dark .fi-table tbody tr[data-selected] {
+    background-color: rgba(197, 164, 109, 0.12) !important;
+}
+
+html.dark .fi-table td {
+    color: var(--sa-text) !important;
+}
+
+/* --------------------------------------------------------------------------
+   Forms — legible inputs and placeholders
+   -------------------------------------------------------------------------- */
+html.dark input,
+html.dark textarea,
+html.dark select,
+html.dark .fi-input {
+    color: var(--sa-text) !important;
+    background-color: var(--sa-n3) !important;
+    border-color: var(--sa-border) !important;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+    color: rgba(159, 173, 199, 0.72) !important;
+}
+
+html.dark .fi-input-wrp:focus-within,
+html.dark input:focus,
+html.dark textarea:focus,
+html.dark select:focus {
+    border-color: var(--sa-gold) !important;
+    --tw-ring-color: rgba(197, 164, 109, 0.35) !important;
+}
+
+/* --------------------------------------------------------------------------
+   Buttons and badges — high-contrast gold accents
+   -------------------------------------------------------------------------- */
+html.dark .fi-btn.fi-color-primary,
+html.dark .fi-btn-primary {
+    background-color: var(--sa-gold) !important;
+    border-color: var(--sa-gold) !important;
+    color: var(--sa-n1) !important;
+    font-weight: 600;
+    box-shadow: 0 6px 18px rgba(197, 164, 109, 0.2);
+}
+
+html.dark .fi-btn.fi-color-primary:hover,
+html.dark .fi-btn-primary:hover {
+    background-color: var(--sa-gold-light) !important;
+    border-color: var(--sa-gold-light) !important;
+    color: var(--sa-n1) !important;
+}
+
+html.dark .fi-badge.fi-color-primary {
+    background-color: rgba(197, 164, 109, 0.16) !important;
+    color: var(--sa-gold-light) !important;
+    ring-color: rgba(197, 164, 109, 0.35) !important;
+}
+
+html.dark .fi-badge {
+    border-color: var(--sa-border) !important;
+}
+
+/* --------------------------------------------------------------------------
+   Scrollbars — subtle but visible on dark surfaces
+   -------------------------------------------------------------------------- */
+html.dark * {
+    scrollbar-color: rgba(197, 164, 109, 0.55) var(--sa-n3);
+    scrollbar-width: thin;
+}
+
+html.dark *::-webkit-scrollbar {
+    width: 9px;
+    height: 9px;
+}
+
+html.dark *::-webkit-scrollbar-track {
+    background: var(--sa-n3);
+}
+
+html.dark *::-webkit-scrollbar-thumb {
+    background: rgba(197, 164, 109, 0.5);
+    border: 2px solid var(--sa-n3);
+    border-radius: 9999px;
+}
+
+html.dark *::-webkit-scrollbar-thumb:hover {
+    background: var(--sa-gold);
+}

@@ -16,7 +16,7 @@ Route::prefix('auth')->controller(AuthController::class)->group(function (): voi
     });
 });
 
-Route::controller(Sa7sa7Controller::class)->group(function (): void {
+Route::controller(Sa7sa7Controller::class)->middleware('api.cache.public')->group(function (): void {
     Route::get('/home', 'home');
     Route::get('/home/hero', 'homeHero');
     Route::get('/home/modules-hub', 'homeModulesHub');
@@ -68,9 +68,18 @@ Route::controller(Sa7sa7Controller::class)->group(function (): void {
     Route::get('/about/values', 'aboutValues');
     Route::get('/about/cta', 'aboutCta');
     Route::get('/contact/hero', 'contactHero');
+    Route::get('/contact/inquiry', 'contactInquiry');
+    Route::post('/contact/inquiry', 'storeContactInquiry');
+    Route::get('/contact/cta', 'contactCta');
     Route::get('/tutorials', 'tutorials');
     Route::get('/settings', 'settings');
 
     Route::post('/contact-messages', 'storeContactMessage')
         ->middleware('throttle:10,1');
+
+    // Comments & Reviews
+    Route::get('/comments', 'comments');
+    Route::post('/comments', 'storeComment')->middleware('auth:sanctum');
+    Route::get('/reviews', 'reviews');
+    Route::post('/reviews', 'storeReview')->middleware('auth:sanctum');
 });

@@ -44,16 +44,20 @@ class PageSectionResource extends Resource
                             ->label('مفتاح القسم')
                             ->maxLength(100)
                             ->live(onBlur: true)
-                            ->helperText('مثال: hero, our_story, our_vision, our_mission, values, modules_hub, modules_showcase, workflow_sync, sectors_showcase, why_sa7sa7, tech_security, units_explorer, units_linkage, general_features, by_activity, cta, served_sectors, sector_details, plans, plans_comparison, faq, topics'),
+                            ->helperText('مثال: hero, inquiry_form, our_story, our_vision, our_mission, values, modules_hub, modules_showcase, workflow_sync, sectors_showcase, why_sa7sa7, tech_security, units_explorer, units_linkage, general_features, by_activity, cta, served_sectors, sector_details, plans, plans_comparison, faq, topics'),
                         Forms\Components\TextInput::make('title')
                             ->label('عنوان القسم')
                             ->required()
                             ->maxLength(255),
                         Forms\Components\TextInput::make('subtitle')
-                            ->label('العنوان الفرعي')
+                            ->label(fn (Get $get, ?PageSection $record): string => ($get('section_key') ?? $record?->section_key) === 'inquiry_form' ? 'الشارة (Badge)' : 'العنوان الفرعي')
                             ->maxLength(255),
                         Forms\Components\RichEditor::make('content')
-                            ->label(fn (Get $get, ?PageSection $record): string => ($get('section_key') ?? $record?->section_key) === 'plans' ? 'تنبيه إخلاء المسؤولية (Disclaimer)' : 'المحتوى')
+                            ->label(fn (Get $get, ?PageSection $record): string => match ($get('section_key') ?? $record?->section_key) {
+                                'plans' => 'تنبيه إخلاء المسؤولية (Disclaimer)',
+                                'inquiry_form' => 'الوصف',
+                                default => 'المحتوى',
+                            })
                             ->columnSpanFull(),
                     ])
                     ->columns(2),
@@ -62,8 +66,8 @@ class PageSectionResource extends Resource
                     ->schema([
                         Forms\Components\Repeater::make('items')
                             ->label('عناصر القسم')
-                            ->visible(fn (Get $get, ?PageSection $record): bool => ($get('section_key') ?? $record?->section_key) !== 'plans_comparison')
-                            ->dehydrated(fn (Get $get, ?PageSection $record): bool => ($get('section_key') ?? $record?->section_key) !== 'plans_comparison')
+                            ->visible(fn (Get $get, ?PageSection $record): bool => ! in_array($get('section_key') ?? $record?->section_key, ['plans_comparison', 'inquiry_form'], true))
+                            ->dehydrated(fn (Get $get, ?PageSection $record): bool => ! in_array($get('section_key') ?? $record?->section_key, ['plans_comparison', 'inquiry_form'], true))
                             ->schema([
                                 Forms\Components\TextInput::make('key')
                                     ->label('مفتاح العنصر')
@@ -116,7 +120,7 @@ class PageSectionResource extends Resource
                                 Forms\Components\Toggle::make('is_default')
                                     ->label('الافتراضي')
                                     ->default(false)
-                                    ->visible(fn (Get $get, ?PageSection $record): bool => in_array($get('../../section_key') ?? $record?->section_key, ['workflow_sync', 'units_linkage', 'faq', 'topics'], true)),
+                                    ->visible(fn (Get $get, ?PageSection $record): bool => in_array($get('../../section_key') ?? $record?->section_key, ['workflow_sync', 'units_linkage', 'faq', 'topics', 'cta'], true)),
                                 Forms\Components\TextInput::make('step_number')
                                     ->label('رقم الخطوة')
                                     ->maxLength(10)
@@ -330,7 +334,7 @@ class PageSectionResource extends Resource
                                     ->placeholder('أضف عنصراً واضغط Enter')
                                     ->visible(fn (Get $get, ?PageSection $record): bool => in_array($get('../../section_key') ?? $record?->section_key, ['hero', 'our_story', 'our_vision', 'topics'], true)),
                                 ResourceSchema::imageUpload('image', 'صورة العنصر / التبويب', 'page-sections')
-                                    ->visible(fn (Get $get, ?PageSection $record): bool => in_array($get('../../section_key') ?? $record?->section_key, ['hero', 'our_story', 'our_vision', 'our_mission', 'values', 'modules_hub', 'modules_showcase', 'workflow_sync', 'sectors_showcase', 'why_sa7sa7', 'tech_security', 'units_explorer', 'units_linkage', 'general_features', 'by_activity', 'served_sectors', 'sector_details', 'plans', 'faq', 'topics'], true)),
+                                    ->visible(fn (Get $get, ?PageSection $record): bool => in_array($get('../../section_key') ?? $record?->section_key, ['hero', 'our_story', 'our_vision', 'our_mission', 'values', 'cta', 'modules_hub', 'modules_showcase', 'workflow_sync', 'sectors_showcase', 'why_sa7sa7', 'tech_security', 'units_explorer', 'units_linkage', 'general_features', 'by_activity', 'served_sectors', 'sector_details', 'plans', 'faq', 'topics'], true)),
                             ])
                             ->columns(3)
                             ->collapsible()
@@ -373,12 +377,100 @@ class PageSectionResource extends Resource
                             ->reorderable()
                             ->collapsible()
                             ->columnSpanFull(),
+                        Forms\Components\Fieldset::make('إعدادات نموذج الاستفسار والواتساب')
+                            ->schema([
+                                static::inquiryFormInput('items.quick_badge', 'شارة النموذج السريع', 'نموذج استشارة سريع'),
+                                static::inquiryFormInput('items.whatsapp_phone', 'رقم الواتساب', '+20 12 88863631')
+                                    ->helperText('رقم الهاتف مع كود الدولة (مثال: +20 12 88863631) ويُستخدم لإنشاء رابط ورمز QR للواتساب.'),
+                                static::inquiryFormInput('items.submit_button_label', 'نص زر الإرسال مع الواتساب', 'إرسال الاستفسار والتواصل عبر الواتساب'),
+                                static::inquiryFormInput('items.secondary_submit_label', 'نص زر الإرسال الثانوي', 'إرسال الاستفسار'),
+                                Forms\Components\Textarea::make('items.whatsapp_template')
+                                    ->label('قالب رسالة الواتساب')
+                                    ->rows(4)
+                                    ->helperText('المتغيرات المتاحة: {name}، {message}، {phone}، {email}، {business_name}، {inquiry_type}، {subject}')
+                                    ->dehydrated(fn (Get $get, ?PageSection $record): bool => static::isInquiryForm($get, $record))
+                                    ->columnSpanFull(),
+                                Forms\Components\Textarea::make('items.info_notice')
+                                    ->label('ملاحظة التواصل المباشر')
+                                    ->rows(2)
+                                    ->dehydrated(fn (Get $get, ?PageSection $record): bool => static::isInquiryForm($get, $record))
+                                    ->columnSpanFull(),
+                                Forms\Components\TagsInput::make('items.inquiry_types')
+                                    ->label('أنواع الاستفسارات')
+                                    ->placeholder('أضف نوع استفسار واضغط Enter')
+                                    ->dehydrated(fn (Get $get, ?PageSection $record): bool => static::isInquiryForm($get, $record))
+                                    ->columnSpanFull(),
+                            ])
+                            ->columns(2)
+                            ->visible(fn (Get $get, ?PageSection $record): bool => static::isInquiryForm($get, $record))
+                            ->columnSpanFull(),
+                        Forms\Components\Fieldset::make('رأس النموذج والبطاقة الجانبية والرابط السفلي')
+                            ->schema([
+                                static::inquiryFormInput('items.form_header.step', 'رقم الخطوة', '01', 20),
+                                static::inquiryFormInput('items.form_header.title', 'عنوان رأس النموذج', 'أرسل استفسارك'),
+                                static::inquiryFormInput('items.form_header.subtitle', 'النص التوضيحي للنموذج', 'الحقول المعلمة بنجمة مطلوبة.'),
+                                static::inquiryFormInput('items.form_header.quick_title', 'عنوان النموذج السريع', 'أرسل استفسارك وسنعاود الاتصال بك فوراً'),
+                                static::inquiryFormInput('items.side_card.title', 'عنوان البطاقة الجانبية', 'رسالتك تبدأ الحوار')
+                                    ->columnSpanFull(),
+                                Forms\Components\Textarea::make('items.side_card.description')
+                                    ->label('وصف البطاقة الجانبية')
+                                    ->rows(2)
+                                    ->dehydrated(fn (Get $get, ?PageSection $record): bool => static::isInquiryForm($get, $record))
+                                    ->columnSpanFull(),
+                                static::inquiryFormInput('items.bottom_link.label', 'نص الرابط السفلي', 'استكشف القطاعات التي يخدمها صحصح'),
+                                static::inquiryFormInput('items.bottom_link.url', 'عنوان الرابط السفلي', '/sectors'),
+                            ])
+                            ->columns(2)
+                            ->visible(fn (Get $get, ?PageSection $record): bool => static::isInquiryForm($get, $record))
+                            ->columnSpanFull(),
+                        Forms\Components\Repeater::make('items.fields')
+                            ->label('حقول النموذج')
+                            ->visible(fn (Get $get, ?PageSection $record): bool => static::isInquiryForm($get, $record))
+                            ->dehydrated(fn (Get $get, ?PageSection $record): bool => static::isInquiryForm($get, $record))
+                            ->itemLabel(fn (array $state): ?string => $state['label'] ?? ($state['key'] ?? null))
+                            ->schema([
+                                Forms\Components\TextInput::make('key')
+                                    ->label('مفتاح الحقل')
+                                    ->required()
+                                    ->maxLength(50),
+                                Forms\Components\TextInput::make('label')
+                                    ->label('اسم الحقل')
+                                    ->required()
+                                    ->maxLength(150),
+                                Forms\Components\TextInput::make('placeholder')
+                                    ->label('النص الإرشادي')
+                                    ->maxLength(255),
+                                Forms\Components\Select::make('type')
+                                    ->label('نوع الحقل')
+                                    ->options([
+                                        'text' => 'نص',
+                                        'tel' => 'هاتف',
+                                        'email' => 'بريد إلكتروني',
+                                        'textarea' => 'نص طويل',
+                                        'select' => 'قائمة اختيار',
+                                    ])
+                                    ->default('text')
+                                    ->required(),
+                                Forms\Components\Toggle::make('required')
+                                    ->label('إلزامي')
+                                    ->default(false),
+                                Forms\Components\Toggle::make('in_quick_form')
+                                    ->label('يظهر في النموذج السريع')
+                                    ->default(false),
+                            ])
+                            ->columns(3)
+                            ->collapsible()
+                            ->columnSpanFull(),
                         ResourceSchema::imageUpload('image', 'صورة القسم', 'page-sections'),
                         Forms\Components\TextInput::make('cta_text')
                             ->label(fn (Get $get, ?PageSection $record): string => in_array($get('section_key') ?? $record?->section_key, ['general_features', 'plans', 'plans_comparison', 'faq', 'topics'], true) ? 'الشارة (Badge)' : 'نص زر الإجراء')
+                            ->visible(fn (Get $get, ?PageSection $record): bool => ! static::isInquiryForm($get, $record))
+                            ->dehydrated(fn (Get $get, ?PageSection $record): bool => ! static::isInquiryForm($get, $record))
                             ->maxLength(255),
                         Forms\Components\TextInput::make('cta_url')
                             ->label('رابط زر الإجراء')
+                            ->visible(fn (Get $get, ?PageSection $record): bool => ! static::isInquiryForm($get, $record))
+                            ->dehydrated(fn (Get $get, ?PageSection $record): bool => ! static::isInquiryForm($get, $record))
                             ->maxLength(255),
                     ])
                     ->columns(2),
@@ -399,6 +491,10 @@ class PageSectionResource extends Resource
                     ->label('المفتاح')
                     ->badge()
                     ->searchable(),
+                Tables\Columns\ImageColumn::make('image')
+                    ->label('صورة القسم')
+                    ->square()
+                    ->toggleable(),
                 Tables\Columns\TextColumn::make('title')
                     ->label('العنوان')
                     ->searchable()
@@ -435,6 +531,20 @@ class PageSectionResource extends Resource
             'create' => Pages\CreatePageSection::route('/create'),
             'edit' => Pages\EditPageSection::route('/{record}/edit'),
         ];
+    }
+
+    private static function isInquiryForm(Get $get, ?PageSection $record): bool
+    {
+        return ($get('section_key') ?? $record?->section_key) === 'inquiry_form';
+    }
+
+    private static function inquiryFormInput(string $name, string $label, string $default, int $maxLength = 255): Forms\Components\TextInput
+    {
+        return Forms\Components\TextInput::make($name)
+            ->label($label)
+            ->default($default)
+            ->maxLength($maxLength)
+            ->dehydrated(fn (Get $get, ?PageSection $record): bool => static::isInquiryForm($get, $record));
     }
 
     private static function columnHeaderInput(string $name, string $label, string $default): Forms\Components\TextInput

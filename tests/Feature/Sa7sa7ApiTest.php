@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\ContactInquiryResource;
 use App\Filament\Resources\ContactMessageResource;
 use App\Filament\Resources\FeatureResource;
 use App\Filament\Resources\ModuleResource;
@@ -12,6 +13,7 @@ use App\Filament\Resources\SectorResource;
 use App\Filament\Resources\SettingResource;
 use App\Filament\Resources\SolutionResource;
 use App\Filament\Resources\TutorialResource;
+use App\Models\ContactInquiry;
 use App\Models\ContactMessage;
 use App\Models\Feature;
 use App\Models\Module;
@@ -43,7 +45,7 @@ class Sa7sa7ApiTest extends TestCase
         $this->seed();
 
         $this->assertDatabaseCount('pages', 10);
-        $this->assertDatabaseCount('page_sections', 34);
+        $this->assertDatabaseCount('page_sections', 36);
         $this->assertDatabaseCount('modules', 13);
         $this->assertDatabaseCount('features', 6);
         $this->assertDatabaseCount('solutions', 3);
@@ -2618,6 +2620,234 @@ class Sa7sa7ApiTest extends TestCase
             ]);
     }
 
+    public function test_contact_cta_endpoint_returns_faq_items_cta_media_urls_preserves_admin_edits_and_returns_404_when_inactive(): void
+    {
+        $this->seed();
+
+        $this->getJson('/api/contact/cta')
+            ->assertOk()
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('data.page_slug', 'contact')
+            ->assertJsonPath('data.section_key', 'cta')
+            ->assertJsonPath('data.badge', 'إجابات قبل أن تبدأ')
+            ->assertJsonPath('data.title', 'أسئلة شائعة')
+            ->assertJsonPath('data.description', 'إليك إجابات مختصرة عن التواصل وما يمكنك استكشافه الآن.')
+            ->assertJsonPath('data.cta', [
+                'label' => 'شاهد المميزات بالتفصيل',
+                'url' => '/features',
+            ])
+            ->assertJsonPath('data.image', null)
+            ->assertJsonPath('data.default_item_key', 'how-to-contact')
+            ->assertJsonCount(3, 'data.items')
+            ->assertJsonPath('data.items.0.key', 'how-to-contact')
+            ->assertJsonPath('data.items.0.question', 'كيف أتواصل مع فريق صحصح؟')
+            ->assertJsonPath('data.items.0.is_default', true)
+            ->assertJsonPath('data.items.1.key', 'request-demo')
+            ->assertJsonPath('data.items.1.question', 'هل أستطيع طلب عرض توضيحي؟')
+            ->assertJsonPath('data.items.2.key', 'message-details')
+            ->assertJsonPath('data.items.2.question', 'ما المعلومات التي أكتبها في الرسالة؟');
+
+        $contact = Page::where('slug', 'contact')->firstOrFail();
+        $ctaSection = PageSection::where('page_id', $contact->id)
+            ->where('section_key', 'cta')
+            ->firstOrFail();
+
+        $items = $ctaSection->items;
+        $items[0]['image'] = 'page-sections/contact-faq-1.png';
+        $items[1]['image'] = 'https://cdn.example.com/contact-faq-2.png';
+        $items[2]['title'] = 'سؤال محدث من الإدارة';
+
+        $ctaSection->update([
+            'title' => 'أسئلة تواصل محدثة',
+            'image' => 'page-sections/contact-cta.png',
+            'items' => $items,
+        ]);
+
+        $this->seed();
+
+        $this->getJson('/api/contact/cta')
+            ->assertOk()
+            ->assertJsonPath('data.title', 'أسئلة تواصل محدثة')
+            ->assertJsonPath('data.image', asset('storage/page-sections/contact-cta.png'))
+            ->assertJsonPath('data.items.0.image', asset('storage/page-sections/contact-faq-1.png'))
+            ->assertJsonPath('data.items.1.image', 'https://cdn.example.com/contact-faq-2.png')
+            ->assertJsonPath('data.items.2.question', 'سؤال محدث من الإدارة');
+
+        $ctaSection->update(['image' => 'https://cdn.example.com/contact-cta.png']);
+
+        $this->getJson('/api/contact/cta')
+            ->assertOk()
+            ->assertJsonPath('data.image', 'https://cdn.example.com/contact-cta.png');
+
+        $ctaSection->update(['is_active' => false]);
+
+        $this->getJson('/api/contact/cta')
+            ->assertNotFound()
+            ->assertJson([
+                'status' => 'error',
+                'message' => 'Contact CTA not found.',
+            ]);
+
+        $ctaSection->update(['is_active' => true]);
+        $contact->update(['is_active' => false]);
+
+        $this->getJson('/api/contact/cta')
+            ->assertNotFound()
+            ->assertJson([
+                'status' => 'error',
+                'message' => 'Contact CTA not found.',
+            ]);
+    }
+
+    public function test_contact_inquiry_get_and_post_endpoints_work_dynamically_with_whatsapp_and_preserve_admin_edits(): void
+    {
+        $this->seed();
+
+        $expectedBaseWhatsappUrl = 'https://wa.me/201288863631';
+        $expectedQrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=' . rawurlencode($expectedBaseWhatsappUrl);
+
+        $this->getJson('/api/contact/inquiry')
+            ->assertOk()
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('data.page_slug', 'contact')
+            ->assertJsonPath('data.section_key', 'inquiry_form')
+            ->assertJsonPath('data.badge', 'تواصل مع فريق صحصح')
+            ->assertJsonPath('data.quick_badge', 'نموذج استشارة سريع')
+            ->assertJsonPath('data.title', 'خلينا نفهم احتياجك.')
+            ->assertJsonPath('data.description', 'املأ النموذج بالتفاصيل التي تناسبك. يمكنك السؤال عن النظام، الوحدات، الأسعار أو طريقة ملاءمته لعملك.')
+            ->assertJsonPath('data.form_header', [
+                'step' => '01',
+                'title' => 'أرسل استفسارك',
+                'subtitle' => 'الحقول المعلمة بنجمة مطلوبة.',
+                'quick_title' => 'أرسل استفسارك وسنعاود الاتصال بك فوراً',
+            ])
+            ->assertJsonPath('data.side_card', [
+                'title' => 'رسالتك تبدأ الحوار',
+                'description' => 'كلما شاركتنا معلومات أكثر عن نشاطك، أصبح من الأسهل توجيه النقاش إلى النقاط المهمة لك.',
+            ])
+            ->assertJsonPath('data.info_notice', 'تواصل مباشرة عبر النموذج أو عبر الواتساب وسيتم الرد عليك في أسرع وقت.')
+            ->assertJsonPath('data.bottom_link', [
+                'label' => 'استكشف القطاعات التي يخدمها صحصح',
+                'url' => '/sectors',
+            ])
+            ->assertJsonPath('data.submit_button_label', 'إرسال الاستفسار والتواصل عبر الواتساب')
+            ->assertJsonPath('data.secondary_submit_label', 'إرسال الاستفسار')
+            ->assertJsonPath('data.whatsapp_phone', '+20 12 88863631')
+            ->assertJsonPath('data.whatsapp_number_clean', '201288863631')
+            ->assertJsonPath('data.whatsapp_template', "انا اسمى {name} \nموضوع رسالتى هو {message}")
+            ->assertJsonPath('data.base_whatsapp_url', $expectedBaseWhatsappUrl)
+            ->assertJsonPath('data.whatsapp_qr_code_url', $expectedQrUrl)
+            ->assertJsonCount(4, 'data.inquiry_types')
+            ->assertJsonCount(7, 'data.fields')
+            ->assertJsonPath('data.image', null);
+
+        // Validation failure when name and phone are missing
+        $this->postJson('/api/contact/inquiry', [
+            'email' => 'not-an-email',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['name', 'phone', 'email']);
+
+        // Quick form submission without optional message
+        $quickResponse = $this->postJson('/api/contact/inquiry', [
+            'name' => 'أحمد علي',
+            'phone' => '01011223344',
+        ]);
+
+        $quickFormattedMessage = "انا اسمى أحمد علي \nموضوع رسالتى هو استفسار عام عن نظام صحصح";
+        $quickWhatsappUrl = 'https://wa.me/201288863631?text=' . rawurlencode($quickFormattedMessage);
+        $quickQrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=' . rawurlencode($quickWhatsappUrl);
+
+        $quickResponse->assertCreated()
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('message', 'تم استلام رسالتك وتجهيز رابط التواصل عبر الواتساب بنجاح.')
+            ->assertJsonPath('data.name', 'أحمد علي')
+            ->assertJsonPath('data.phone', '01011223344')
+            ->assertJsonPath('data.message', null)
+            ->assertJsonPath('data.formatted_message', $quickFormattedMessage)
+            ->assertJsonPath('data.whatsapp_phone', '+20 12 88863631')
+            ->assertJsonPath('data.whatsapp_url', $quickWhatsappUrl)
+            ->assertJsonPath('data.whatsapp_qr_code_url', $quickQrUrl);
+
+        $this->assertDatabaseHas('contact_inquiries', [
+            'name' => 'أحمد علي',
+            'phone' => '01011223344',
+            'message' => null,
+            'formatted_whatsapp_message' => $quickFormattedMessage,
+            'whatsapp_url' => $quickWhatsappUrl,
+            'status' => 'new',
+        ]);
+
+        // Admin edits WhatsApp phone, template, and image; verify idempotency and dynamic rendering
+        $contact = Page::where('slug', 'contact')->firstOrFail();
+        $inquirySection = PageSection::where('page_id', $contact->id)
+            ->where('section_key', 'inquiry_form')
+            ->firstOrFail();
+
+        $items = $inquirySection->items;
+        $items['whatsapp_phone'] = '+20 10 99988877';
+        $items['whatsapp_template'] = 'مرحباً، أنا {name} ({phone}) من {business_name} - {inquiry_type}: {subject} | {message}';
+
+        $inquirySection->update([
+            'title' => 'تواصل معنا الآن',
+            'image' => 'page-sections/contact-inquiry.png',
+            'items' => $items,
+        ]);
+
+        $this->seed();
+
+        $this->getJson('/api/contact/inquiry')
+            ->assertOk()
+            ->assertJsonPath('data.title', 'تواصل معنا الآن')
+            ->assertJsonPath('data.whatsapp_phone', '+20 10 99988877')
+            ->assertJsonPath('data.whatsapp_number_clean', '201099988877')
+            ->assertJsonPath('data.base_whatsapp_url', 'https://wa.me/201099988877')
+            ->assertJsonPath('data.image', asset('storage/page-sections/contact-inquiry.png'));
+
+        $fullResponse = $this->postJson('/api/contact/inquiry', [
+            'name' => 'سارة محمود',
+            'phone' => '01098765432',
+            'email' => 'sara@example.com',
+            'business_name' => 'مؤسسة الأفق',
+            'inquiry_type' => 'الأسعار والباقات',
+            'subject' => 'عرض أسعار',
+            'message' => 'نحتاج باقة لـ 5 مستخدمين.',
+        ]);
+
+        $expectedCustomMessage = 'مرحباً، أنا سارة محمود (01098765432) من مؤسسة الأفق - الأسعار والباقات: عرض أسعار | نحتاج باقة لـ 5 مستخدمين.';
+        $expectedCustomUrl = 'https://wa.me/201099988877?text=' . rawurlencode($expectedCustomMessage);
+
+        $fullResponse->assertCreated()
+            ->assertJsonPath('data.formatted_message', $expectedCustomMessage)
+            ->assertJsonPath('data.whatsapp_phone', '+20 10 99988877')
+            ->assertJsonPath('data.whatsapp_url', $expectedCustomUrl);
+
+        $this->assertSame(2, ContactInquiry::count());
+
+        // External https image preservation and 404 when inactive
+        $inquirySection->update(['image' => 'https://cdn.example.com/contact-inquiry.png']);
+        $this->getJson('/api/contact/inquiry')
+            ->assertOk()
+            ->assertJsonPath('data.image', 'https://cdn.example.com/contact-inquiry.png');
+
+        $inquirySection->update(['is_active' => false]);
+        $this->getJson('/api/contact/inquiry')
+            ->assertNotFound()
+            ->assertJson([
+                'status' => 'error',
+                'message' => 'Contact inquiry form not found.',
+            ]);
+
+        $inquirySection->update(['is_active' => true]);
+        $contact->update(['is_active' => false]);
+        $this->getJson('/api/contact/inquiry')
+            ->assertNotFound()
+            ->assertJson([
+                'status' => 'error',
+                'message' => 'Contact inquiry form not found.',
+            ]);
+    }
+
     public function test_public_endpoints_exclude_inactive_records_support_filters_and_resolve_media_urls(): void
     {
         $this->seed();
@@ -2816,6 +3046,7 @@ class Sa7sa7ApiTest extends TestCase
             PricingPlanResource::class,
             TutorialResource::class,
             ContactMessageResource::class,
+            ContactInquiryResource::class,
             SettingResource::class,
         ] as $resourceClass) {
             $this->assertContains($resourceClass, $resources);
@@ -2831,8 +3062,8 @@ class Sa7sa7ApiTest extends TestCase
 
         $spec = $specResponse->json();
         $this->assertArrayHasKey('paths', $spec);
-        $this->assertCount(58, $spec['paths']);
-        $this->assertCount(16, $spec['tags'] ?? []);
+        $this->assertCount(62, $spec['paths']);
+        $this->assertCount(17, $spec['tags'] ?? []);
         $this->assertSame('1. Home Page (الصفحة الرئيسية)', $spec['tags'][0]['name']);
         $this->assertSame('10. Auth & Email OTP (التسجيل والدخول)', $spec['tags'][9]['name']);
         $this->assertSame('Advantages', $spec['tags'][10]['name']);
@@ -2841,6 +3072,7 @@ class Sa7sa7ApiTest extends TestCase
         $this->assertSame('Explain', $spec['tags'][13]['name']);
         $this->assertSame('About Us (من نحن)', $spec['tags'][14]['name']);
         $this->assertSame('Contact Us (تواصل معنا)', $spec['tags'][15]['name']);
+        $this->assertSame('Comments & Reviews', $spec['tags'][16]['name']);
         $this->assertArrayHasKey('/api/auth/register', $spec['paths']);
         $this->assertArrayHasKey('/api/home', $spec['paths']);
         $this->assertArrayHasKey('/api/home/hero', $spec['paths']);
@@ -2884,6 +3116,7 @@ class Sa7sa7ApiTest extends TestCase
         $this->assertArrayHasKey('/api/about/values', $spec['paths']);
         $this->assertArrayHasKey('/api/about/cta', $spec['paths']);
         $this->assertArrayHasKey('/api/contact/hero', $spec['paths']);
+        $this->assertArrayHasKey('/api/contact/cta', $spec['paths']);
         $this->assertSame(['Advantages'], $spec['paths']['/api/advantages/hero']['get']['tags'] ?? []);
         $this->assertSame(['Advantages'], $spec['paths']['/api/advantages/units']['get']['tags'] ?? []);
         $this->assertSame(['Advantages'], $spec['paths']['/api/advantages/units/{unitKey}']['get']['tags'] ?? []);
@@ -2915,6 +3148,13 @@ class Sa7sa7ApiTest extends TestCase
         $this->assertSame(['About Us (من نحن)'], $spec['paths']['/api/about/values']['get']['tags'] ?? []);
         $this->assertSame(['About Us (من نحن)'], $spec['paths']['/api/about/cta']['get']['tags'] ?? []);
         $this->assertSame(['Contact Us (تواصل معنا)'], $spec['paths']['/api/contact/hero']['get']['tags'] ?? []);
+        $this->assertSame(['Contact Us (تواصل معنا)'], $spec['paths']['/api/contact/inquiry']['get']['tags'] ?? []);
+        $this->assertSame(['Contact Us (تواصل معنا)'], $spec['paths']['/api/contact/inquiry']['post']['tags'] ?? []);
+        $this->assertSame(['Contact Us (تواصل معنا)'], $spec['paths']['/api/contact/cta']['get']['tags'] ?? []);
+        $this->assertSame(['Comments & Reviews'], $spec['paths']['/api/comments']['get']['tags'] ?? []);
+        $this->assertSame(['Comments & Reviews'], $spec['paths']['/api/comments']['post']['tags'] ?? []);
+        $this->assertSame(['Comments & Reviews'], $spec['paths']['/api/reviews']['get']['tags'] ?? []);
+        $this->assertSame(['Comments & Reviews'], $spec['paths']['/api/reviews']['post']['tags'] ?? []);
         $this->assertArrayHasKey('bearerAuth', $spec['components']['securitySchemes'] ?? []);
     }
 }

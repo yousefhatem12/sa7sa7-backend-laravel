@@ -3,16 +3,20 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Comment;
+use App\Models\ContactInquiry;
 use App\Models\ContactMessage;
 use App\Models\Feature;
 use App\Models\Module;
 use App\Models\Page;
 use App\Models\PageSection;
 use App\Models\PricingPlan;
+use App\Models\Review;
 use App\Models\Sector;
 use App\Models\Setting;
 use App\Models\Solution;
 use App\Models\Tutorial;
+use App\Services\TurnstileVerifier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -3906,6 +3910,274 @@ class Sa7sa7Controller extends Controller
     }
 
     #[OA\Get(
+        path: '/api/contact/inquiry',
+        summary: 'بيانات قسم نموذج التواصل وإعدادات الواتساب (Contact Us — Inquiry Form)',
+        description: 'Return the active Contact Us inquiry form section payload including copy, form headers, side card, info notice, bottom link, inquiry types, dynamic field definitions, WhatsApp phone/template/base URL/QR code URL, and resolved image URL. Returns 404 if the contact page or inquiry_form section is missing or inactive.',
+        tags: ['Contact Us (تواصل معنا)'],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Contact Us Inquiry Form payload',
+                content: new OA\JsonContent(
+                    example: [
+                        'status' => 'success',
+                        'data' => [
+                            'id' => 36,
+                            'page_slug' => 'contact',
+                            'section_key' => 'inquiry_form',
+                            'badge' => 'تواصل مع فريق صحصح',
+                            'quick_badge' => 'نموذج استشارة سريع',
+                            'title' => 'خلينا نفهم احتياجك.',
+                            'description' => 'املأ النموذج بالتفاصيل التي تناسبك. يمكنك السؤال عن النظام، الوحدات، الأسعار أو طريقة ملاءمته لعملك.',
+                            'form_header' => [
+                                'step' => '01',
+                                'title' => 'أرسل استفسارك',
+                                'subtitle' => 'الحقول المعلمة بنجمة مطلوبة.',
+                                'quick_title' => 'أرسل استفسارك وسنعاود الاتصال بك فوراً',
+                            ],
+                            'side_card' => [
+                                'title' => 'رسالتك تبدأ الحوار',
+                                'description' => 'كلما شاركتنا معلومات أكثر عن نشاطك، أصبح من الأسهل توجيه النقاش إلى النقاط المهمة لك.',
+                            ],
+                            'info_notice' => 'تواصل مباشرة عبر النموذج أو عبر الواتساب وسيتم الرد عليك في أسرع وقت.',
+                            'bottom_link' => [
+                                'label' => 'استكشف القطاعات التي يخدمها صحصح',
+                                'url' => '/sectors',
+                            ],
+                            'submit_button_label' => 'إرسال الاستفسار والتواصل عبر الواتساب',
+                            'secondary_submit_label' => 'إرسال الاستفسار',
+                            'whatsapp_phone' => '+20 12 88863631',
+                            'whatsapp_number_clean' => '201288863631',
+                            'whatsapp_template' => "انا اسمى {name} \nموضوع رسالتى هو {message}",
+                            'base_whatsapp_url' => 'https://wa.me/201288863631',
+                            'whatsapp_qr_code_url' => 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=https%3A%2F%2Fwa.me%2F201288863631',
+                            'inquiry_types' => ['استفسار عام', 'طلب عرض توضيحي (Demo)', 'الأسعار والباقات', 'الدعم الفني'],
+                            'fields' => [
+                                ['key' => 'name', 'label' => 'الاسم الكامل', 'placeholder' => 'اكتب اسمك الكامل', 'type' => 'text', 'required' => true, 'in_quick_form' => true],
+                                ['key' => 'phone', 'label' => 'رقم الهاتف / الواتساب', 'placeholder' => 'مثال: 01012345678', 'type' => 'tel', 'required' => true, 'in_quick_form' => true],
+                                ['key' => 'message', 'label' => 'تفاصيل الاستفسار / الرسالة', 'placeholder' => 'اكتب استفسارك أو تفاصيل نشاطك (اختياري)...', 'type' => 'textarea', 'required' => false, 'in_quick_form' => true],
+                            ],
+                            'image' => null,
+                        ],
+                    ]
+                )
+            ),
+            new OA\Response(
+                response: 404,
+                description: 'Contact inquiry form not found or inactive',
+                content: new OA\JsonContent(example: ['status' => 'error', 'message' => 'Contact inquiry form not found.'])
+            ),
+        ]
+    )]
+    public function contactInquiry(): JsonResponse
+    {
+        $resolved = $this->resolveActivePageSection('contact', 'inquiry_form');
+
+        if (! $resolved) {
+            return $this->notFoundResponse('Contact inquiry form not found.');
+        }
+
+        return $this->successResponse($this->transformContactInquiryForm($resolved['page'], $resolved['section']));
+    }
+
+    #[OA\Post(
+        path: '/api/contact/inquiry',
+        summary: 'إرسال استفسار جديد وتجهيز رابط ورمز QR للواتساب (Contact Us — Submit Inquiry)',
+        description: 'Validate and store a ContactInquiry record, render the configured WhatsApp template from the contact inquiry_form section, and return the WhatsApp direct URL and QR code URL.',
+        tags: ['Contact Us (تواصل معنا)'],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ['name', 'phone'],
+                properties: [
+                    new OA\Property(property: 'name', type: 'string', example: 'أحمد محمد'),
+                    new OA\Property(property: 'phone', type: 'string', example: '01012345678'),
+                    new OA\Property(property: 'message', type: 'string', nullable: true, example: 'أرغب في معرفة باقات الاشتراك لثلاثة فروع.'),
+                    new OA\Property(property: 'email', type: 'string', format: 'email', nullable: true, example: 'ahmed@example.com'),
+                    new OA\Property(property: 'business_name', type: 'string', nullable: true, example: 'شركة النجاح للتجارة'),
+                    new OA\Property(property: 'inquiry_type', type: 'string', nullable: true, example: 'طلب عرض توضيحي (Demo)'),
+                    new OA\Property(property: 'subject', type: 'string', nullable: true, example: 'طلب تجربة نظام صحصح'),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(
+                response: 201,
+                description: 'Inquiry stored and WhatsApp link generated',
+                content: new OA\JsonContent(
+                    example: [
+                        'status' => 'success',
+                        'message' => 'تم استلام رسالتك وتجهيز رابط التواصل عبر الواتساب بنجاح.',
+                        'data' => [
+                            'id' => 1,
+                            'name' => 'أحمد محمد',
+                            'phone' => '01012345678',
+                            'message' => 'أرغب في معرفة باقات الاشتراك لثلاثة فروع.',
+                            'email' => 'ahmed@example.com',
+                            'business_name' => 'شركة النجاح للتجارة',
+                            'inquiry_type' => 'طلب عرض توضيحي (Demo)',
+                            'subject' => 'طلب تجربة نظام صحصح',
+                            'formatted_message' => "انا اسمى أحمد محمد \nموضوع رسالتى هو أرغب في معرفة باقات الاشتراك لثلاثة فروع.",
+                            'whatsapp_phone' => '+20 12 88863631',
+                            'whatsapp_url' => 'https://wa.me/201288863631?text=%D8%A7%D9%86%D8%A7%20%D8%A7%D8%B3%D9%85%D9%89%20%D8%A3%D8%AD%D9%85%D8%AF%20%D9%85%D8%AD%D9%85%D8%AF%20%0A%D9%85%D9%88%D8%B6%D9%88%D8%B9%20%D8%B1%D8%B3%D8%A7%D9%84%D8%AA%D9%89%20%D9%87%D9%88%20%D8%A3%D8%B1%D8%BA%D8%A8%20%D9%81%D9%8A%20%D9%85%D8%B9%D8%B1%D9%81%D8%A9%20%D8%A8%D8%A7%D9%82%D8%A7%D8%AA%20%D8%A7%D9%84%D8%A7%D8%B4%D8%AA%D8%B1%D8%A7%D9%83%20%D9%84%D8%AB%D9%84%D8%A7%D8%AB%D8%A9%20%D9%81%D8%B1%D9%88%D8%B9.',
+                            'whatsapp_qr_code_url' => 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=https%3A%2F%2Fwa.me%2F201288863631%3Ftext%3D...',
+                        ],
+                    ]
+                )
+            ),
+            new OA\Response(
+                response: 422,
+                description: 'Validation error',
+                content: new OA\JsonContent(
+                    example: [
+                        'message' => 'The name field is required. (and 1 more error)',
+                        'errors' => [
+                            'name' => ['The name field is required.'],
+                            'phone' => ['The phone field is required.'],
+                        ],
+                    ]
+                )
+            ),
+        ]
+    )]
+    public function storeContactInquiry(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'phone' => ['required', 'string', 'max:50'],
+            'message' => ['nullable', 'string', 'max:2000'],
+            'email' => ['nullable', 'email', 'max:255'],
+            'business_name' => ['nullable', 'string', 'max:255'],
+            'inquiry_type' => ['nullable', 'string', 'max:255'],
+            'subject' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $resolved = $this->resolveActivePageSection('contact', 'inquiry_form');
+        $whatsappConfig = $this->resolveContactWhatsappConfig($resolved['section'] ?? null);
+
+        $rawMessage = filled($validated['message'] ?? null)
+            ? trim((string) $validated['message'])
+            : null;
+
+        $templateMessage = $rawMessage ?? 'استفسار عام عن نظام صحصح';
+
+        $formattedMessage = strtr($whatsappConfig['whatsapp_template'], [
+            '{name}' => trim($validated['name']),
+            '{message}' => $templateMessage,
+            '{phone}' => trim($validated['phone']),
+            '{email}' => trim((string) ($validated['email'] ?? '')),
+            '{business_name}' => trim((string) ($validated['business_name'] ?? '')),
+            '{inquiry_type}' => trim((string) ($validated['inquiry_type'] ?? '')),
+            '{subject}' => trim((string) ($validated['subject'] ?? '')),
+        ]);
+
+        $whatsappUrl = 'https://wa.me/' . $whatsappConfig['whatsapp_number_clean'] . '?text=' . rawurlencode($formattedMessage);
+        $whatsappQrCodeUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=' . rawurlencode($whatsappUrl);
+
+        $inquiry = ContactInquiry::create([
+            'name' => trim($validated['name']),
+            'phone' => trim($validated['phone']),
+            'message' => $rawMessage,
+            'email' => $validated['email'] ?? null,
+            'business_name' => $validated['business_name'] ?? null,
+            'inquiry_type' => $validated['inquiry_type'] ?? null,
+            'subject' => $validated['subject'] ?? null,
+            'formatted_whatsapp_message' => $formattedMessage,
+            'whatsapp_url' => $whatsappUrl,
+            'status' => 'new',
+        ]);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'تم استلام رسالتك وتجهيز رابط التواصل عبر الواتساب بنجاح.',
+            'data' => [
+                'id' => $inquiry->id,
+                'name' => $inquiry->name,
+                'phone' => $inquiry->phone,
+                'message' => $inquiry->message,
+                'email' => $inquiry->email,
+                'business_name' => $inquiry->business_name,
+                'inquiry_type' => $inquiry->inquiry_type,
+                'subject' => $inquiry->subject,
+                'formatted_message' => $formattedMessage,
+                'whatsapp_phone' => $whatsappConfig['whatsapp_phone'],
+                'whatsapp_url' => $whatsappUrl,
+                'whatsapp_qr_code_url' => $whatsappQrCodeUrl,
+            ],
+        ], 201);
+    }
+
+    #[OA\Get(
+        path: '/api/contact/cta',
+        summary: 'بيانات قسم الأسئلة الشائعة والدعوة لاتخاذ إجراء في صفحة تواصل معنا (Contact Us — CTA / FAQ Section)',
+        description: 'Return the active Contact Us CTA section payload ("إجابات قبل أن تبدأ — أسئلة شائعة") including badge, title, description, cta link, default_item_key, numbered FAQ accordion items (question, answer, is_default, image), and section image URL (resolved via asset() when stored, preserving http/https URLs, or null when unset). Returns 404 if the contact page or cta section is missing or inactive.',
+        tags: ['Contact Us (تواصل معنا)'],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Contact Us CTA payload',
+                content: new OA\JsonContent(
+                    example: [
+                        'status' => 'success',
+                        'data' => [
+                            'id' => 35,
+                            'page_slug' => 'contact',
+                            'section_key' => 'cta',
+                            'badge' => 'إجابات قبل أن تبدأ',
+                            'title' => 'أسئلة شائعة',
+                            'description' => 'إليك إجابات مختصرة عن التواصل وما يمكنك استكشافه الآن.',
+                            'cta' => [
+                                'label' => 'شاهد المميزات بالتفصيل',
+                                'url' => '/features',
+                            ],
+                            'image' => 'http://localhost/storage/page-sections/contact-cta.png',
+                            'default_item_key' => 'how-to-contact',
+                            'items' => [
+                                [
+                                    'key' => 'how-to-contact',
+                                    'question' => 'كيف أتواصل مع فريق صحصح؟',
+                                    'answer' => 'يمكنك إرسال رسالتك مباشرة عبر نموذج التواصل في هذه الصفحة، أو التواصل عبر البريد الإلكتروني والهاتف المسجلين في بيانات المنصة، وسيرد عليك فريقنا خلال ساعات العمل.',
+                                    'is_default' => true,
+                                    'image' => null,
+                                ],
+                                [
+                                    'key' => 'request-demo',
+                                    'question' => 'هل أستطيع طلب عرض توضيحي؟',
+                                    'answer' => 'نعم، يمكنك اختيار طلب عرض توضيحي من نموذج التواصل وتحديد اسم النشاط وعدد الفروع، وسيقوم فريقنا بترتيب عرض عملي يناسب احتياجك.',
+                                    'is_default' => false,
+                                    'image' => null,
+                                ],
+                                [
+                                    'key' => 'message-details',
+                                    'question' => 'ما المعلومات التي أكتبها في الرسالة؟',
+                                    'answer' => 'يفضل كتابة اسمك، وسيلة التواصل المناسبة (البريد الإلكتروني أو الهاتف)، طبيعة نشاطك التجاري، وأي وحدة أو استفسار ترغب في معرفته لنتمكن من مساعدتك بأسرع وقت.',
+                                    'is_default' => false,
+                                    'image' => null,
+                                ],
+                            ],
+                        ],
+                    ]
+                )
+            ),
+            new OA\Response(
+                response: 404,
+                description: 'Contact CTA not found or inactive',
+                content: new OA\JsonContent(example: ['status' => 'error', 'message' => 'Contact CTA not found.'])
+            ),
+        ]
+    )]
+    public function contactCta(): JsonResponse
+    {
+        $resolved = $this->resolveActivePageSection('contact', 'cta');
+
+        if (! $resolved) {
+            return $this->notFoundResponse('Contact CTA not found.');
+        }
+
+        return $this->successResponse($this->transformContactCta($resolved['page'], $resolved['section']));
+    }
+
+    #[OA\Get(
         path: '/api/pricing-plans',
         summary: 'قائمة باقات الأسعار النشطة',
         description: 'List active pricing plans ordered by sort_order.',
@@ -4095,6 +4367,320 @@ class Sa7sa7Controller extends Controller
             'message' => 'تم استلام رسالتك بنجاح، سيتواصل معك فريقنا قريباً.',
             'data' => $contactMessage,
         ], 201);
+    }
+
+    #[OA\Get(
+        path: '/api/comments',
+        summary: 'جلب التعليقات المعتمدة (Approved Comments)',
+        description: 'Public endpoint. Returns only comments whose status is approved, ordered from newest to oldest. Pending and rejected comments are never exposed.',
+        tags: ['Comments & Reviews'],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Approved comments',
+                content: new OA\JsonContent(
+                    example: [
+                        'status' => 'success',
+                        'data' => [
+                            [
+                                'id' => 3,
+                                'author_name' => 'أحمد محمد',
+                                'body' => 'النظام سريع وسهل الاستخدام، أنصح به.',
+                                'status' => 'approved',
+                                'approved_at' => '2026-11-30T12:00:00.000000Z',
+                                'created_at' => '2026-11-30T11:30:00.000000Z',
+                            ],
+                        ],
+                    ]
+                )
+            ),
+        ]
+    )]
+    public function comments(): JsonResponse
+    {
+        $comments = Comment::query()
+            ->approved()
+            ->latest()
+            ->get()
+            ->map(fn (Comment $comment): array => $this->transformComment($comment));
+
+        return $this->successResponse($comments);
+    }
+
+    #[OA\Post(
+        path: '/api/comments',
+        summary: 'إرسال تعليق جديد (يتطلب Bearer Token وتحقق Turnstile)',
+        description: 'Requires a valid Sanctum bearer token and Cloudflare Turnstile verification. The comment is stored with status=pending and approved_at=null until a Filament admin approves it in /admin.',
+        tags: ['Comments & Reviews'],
+        security: [['bearerAuth' => []]],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ['body', 'cf_turnstile_response'],
+                properties: [
+                    new OA\Property(property: 'body', type: 'string', maxLength: 2000, example: 'النظام سريع وسهل الاستخدام، أنصح به.'),
+                    new OA\Property(property: 'author_name', type: 'string', maxLength: 255, nullable: true, example: 'أحمد محمد'),
+                    new OA\Property(property: 'cf_turnstile_response', type: 'string', description: 'Cloudflare Turnstile token (captcha_token is accepted as an alias)', example: '0xxxxxx...'),
+                    new OA\Property(property: 'captcha_token', type: 'string', description: 'Alias of cf_turnstile_response', nullable: true, example: '0xxxxxx...'),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(
+                response: 201,
+                description: 'Comment queued for moderation',
+                content: new OA\JsonContent(
+                    example: [
+                        'status' => 'success',
+                        'message' => 'تم استلام تعليقك، وسيظهر بعد مراجعة الإدارة.',
+                        'data' => [
+                            'id' => 4,
+                            'author_name' => 'أحمد محمد',
+                            'body' => 'النظام سريع وسهل الاستخدام، أنصح به.',
+                            'status' => 'pending',
+                            'approved_at' => null,
+                            'created_at' => '2026-11-30T13:00:00.000000Z',
+                        ],
+                    ]
+                )
+            ),
+            new OA\Response(
+                response: 401,
+                description: 'Missing or invalid Sanctum token',
+                content: new OA\JsonContent(example: ['message' => 'Unauthenticated.'])
+            ),
+            new OA\Response(
+                response: 422,
+                description: 'Turnstile verification failed or validation error',
+                content: new OA\JsonContent(
+                    example: [
+                        'status' => 'error',
+                        'message' => 'فشل التحقق من أنك لست روبوت (Cloudflare Turnstile).',
+                        'errors' => [
+                            'cf_turnstile_response' => ['فشل التحقق الأمني، يرجى المحاولة مرة أخرى.'],
+                        ],
+                    ]
+                )
+            ),
+        ]
+    )]
+    public function storeComment(Request $request, TurnstileVerifier $turnstile): JsonResponse
+    {
+        if ($failure = $turnstile->verifyRequest($request)) {
+            return $failure;
+        }
+
+        $validated = $request->validate([
+            'body' => ['required', 'string', 'max:2000'],
+            'author_name' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $comment = Comment::create([
+            'user_id' => $request->user()->id,
+            'author_name' => $validated['author_name'] ?? $request->user()->name,
+            'body' => $validated['body'],
+            'status' => 'pending',
+            'approved_at' => null,
+        ]);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'تم استلام تعليقك، وسيظهر بعد مراجعة الإدارة.',
+            'data' => $this->transformComment($comment),
+        ], 201);
+    }
+
+    #[OA\Post(
+        path: '/api/reviews',
+        summary: 'إرسال أو تحديث تقييم النجوم (يتطلب Bearer Token وتحقق Turnstile)',
+        description: 'Requires a valid Sanctum bearer token and Cloudflare Turnstile verification. Creates or updates the authenticated user\'s rating (1-5 stars, optional comment) and returns the refreshed rating summary.',
+        tags: ['Comments & Reviews'],
+        security: [['bearerAuth' => []]],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ['rating', 'cf_turnstile_response'],
+                properties: [
+                    new OA\Property(property: 'rating', type: 'integer', minimum: 1, maximum: 5, example: 5),
+                    new OA\Property(property: 'comment', type: 'string', maxLength: 1500, nullable: true, example: 'تجربة ممتازة لفريقنا.'),
+                    new OA\Property(property: 'author_name', type: 'string', maxLength: 255, nullable: true, example: 'أحمد محمد'),
+                    new OA\Property(property: 'cf_turnstile_response', type: 'string', description: 'Cloudflare Turnstile token (captcha_token is accepted as an alias)', example: '0xxxxxx...'),
+                    new OA\Property(property: 'captcha_token', type: 'string', description: 'Alias of cf_turnstile_response', nullable: true, example: '0xxxxxx...'),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(
+                response: 201,
+                description: 'Review saved or updated with the latest summary',
+                content: new OA\JsonContent(
+                    example: [
+                        'status' => 'success',
+                        'message' => 'تم حفظ تقييمك بنجاح.',
+                        'data' => [
+                            'review' => [
+                                'id' => 2,
+                                'author_name' => 'أحمد محمد',
+                                'rating' => 5,
+                                'comment' => 'تجربة ممتازة لفريقنا.',
+                                'created_at' => '2026-11-30T13:05:00.000000Z',
+                            ],
+                            'summary' => [
+                                'average_rating' => 4.5,
+                                'total_reviews' => 2,
+                                'stars_breakdown' => ['5' => 1, '4' => 1, '3' => 0, '2' => 0, '1' => 0],
+                            ],
+                        ],
+                    ]
+                )
+            ),
+            new OA\Response(
+                response: 401,
+                description: 'Missing or invalid Sanctum token',
+                content: new OA\JsonContent(example: ['message' => 'Unauthenticated.'])
+            ),
+            new OA\Response(
+                response: 422,
+                description: 'Turnstile verification failed or invalid rating',
+                content: new OA\JsonContent(
+                    example: [
+                        'status' => 'error',
+                        'message' => 'فشل التحقق من أنك لست روبوت (Cloudflare Turnstile).',
+                        'errors' => [
+                            'cf_turnstile_response' => ['فشل التحقق الأمني، يرجى المحاولة مرة أخرى.'],
+                        ],
+                    ]
+                )
+            ),
+        ]
+    )]
+    public function storeReview(Request $request, TurnstileVerifier $turnstile): JsonResponse
+    {
+        if ($failure = $turnstile->verifyRequest($request)) {
+            return $failure;
+        }
+
+        $validated = $request->validate([
+            'rating' => ['required', 'integer', 'min:1', 'max:5'],
+            'comment' => ['nullable', 'string', 'max:1500'],
+            'author_name' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $userId = $request->user()->id;
+        $existing = Review::query()->where('user_id', $userId)->first();
+
+        $review = Review::updateOrCreate(
+            ['user_id' => $userId],
+            [
+                'author_name' => $validated['author_name'] ?? $request->user()->name,
+                'rating' => (int) $validated['rating'],
+                'comment' => $validated['comment'] ?? null,
+                'is_approved' => $existing?->is_approved ?? true,
+            ]
+        );
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'تم حفظ تقييمك بنجاح.',
+            'data' => [
+                'review' => $this->transformReview($review),
+                'summary' => $this->ratingSummary(),
+            ],
+        ], 201);
+    }
+
+    #[OA\Get(
+        path: '/api/reviews',
+        summary: 'ملخص التقييمات وقائمة التقييمات المعتمدة (Rating Summary)',
+        description: 'Public endpoint. Returns the average rating, total number of approved reviews, a 5-to-1 star breakdown, and the approved reviews list.',
+        tags: ['Comments & Reviews'],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Star rating summary and approved reviews',
+                content: new OA\JsonContent(
+                    example: [
+                        'status' => 'success',
+                        'data' => [
+                            'average_rating' => 4.5,
+                            'total_reviews' => 2,
+                            'stars_breakdown' => ['5' => 1, '4' => 1, '3' => 0, '2' => 0, '1' => 0],
+                            'reviews' => [
+                                [
+                                    'id' => 2,
+                                    'author_name' => 'أحمد محمد',
+                                    'rating' => 5,
+                                    'comment' => 'تجربة ممتازة لفريقنا.',
+                                    'created_at' => '2026-11-30T13:05:00.000000Z',
+                                ],
+                            ],
+                        ],
+                    ]
+                )
+            ),
+        ]
+    )]
+    public function reviews(): JsonResponse
+    {
+        return $this->successResponse($this->ratingSummary());
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function transformComment(Comment $comment): array
+    {
+        return [
+            'id' => $comment->id,
+            'author_name' => $comment->author_name ?: ($comment->user?->name ?? 'زائر'),
+            'body' => $comment->body,
+            'status' => $comment->status,
+            'approved_at' => $comment->approved_at?->toISOString(),
+            'created_at' => $comment->created_at?->toISOString(),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function transformReview(Review $review): array
+    {
+        return [
+            'id' => $review->id,
+            'author_name' => $review->author_name ?: ($review->user?->name ?? 'زائر'),
+            'rating' => (int) $review->rating,
+            'comment' => $review->comment,
+            'created_at' => $review->created_at?->toISOString(),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function ratingSummary(): array
+    {
+        $reviews = Review::query()->approved()->latest()->get();
+
+        $starsBreakdown = array_fill_keys(['5', '4', '3', '2', '1'], 0);
+
+        foreach ($reviews as $review) {
+            $key = (string) (int) $review->rating;
+
+            if (array_key_exists($key, $starsBreakdown)) {
+                $starsBreakdown[$key]++;
+            }
+        }
+
+        $totalReviews = $reviews->count();
+
+        return [
+            'average_rating' => $totalReviews > 0
+                ? round((float) $reviews->avg('rating'), 2)
+                : 0,
+            'total_reviews' => $totalReviews,
+            'stars_breakdown' => $starsBreakdown,
+            'reviews' => $reviews->map(fn (Review $review): array => $this->transformReview($review))->all(),
+        ];
     }
 
     private function successResponse(mixed $data): JsonResponse
@@ -4888,6 +5474,215 @@ class Sa7sa7Controller extends Controller
                 'window_title' => filled($windowTitle) ? (string) $windowTitle : 'مساحة عملك تبدأ من هنا',
                 'footer_text' => filled($footerText) ? (string) $footerText : 'منظومة واحدة لإدارة تفاصيل العمل',
                 'image' => $this->resolveMediaUrl($preview['image'] ?? null),
+            ],
+        ];
+    }
+
+    /**
+     * Build the Contact Us CTA / FAQ payload with CTA link, FAQ accordion items, and resolved image URLs.
+     *
+     * @return array<string, mixed>
+     */
+    private function transformContactCta(Page $page, PageSection $section): array
+    {
+        $items = collect($section->items ?? [])
+            ->filter(fn (mixed $item): bool => is_array($item) && filled($item['title'] ?? ($item['question'] ?? null)))
+            ->values()
+            ->map(function (array $item, int $index): array {
+                $key = filled($item['key'] ?? null)
+                    ? (string) $item['key']
+                    : 'faq-' . ($index + 1);
+
+                return [
+                    'key' => $key,
+                    'question' => $item['title'] ?? ($item['question'] ?? ''),
+                    'answer' => $item['description'] ?? ($item['answer'] ?? ''),
+                    'is_default' => (bool) ($item['is_default'] ?? false),
+                    'image' => $this->resolveMediaUrl($item['image'] ?? null),
+                ];
+            })
+            ->all();
+
+        $defaultItem = collect($items)->firstWhere('is_default', true);
+
+        return [
+            'id' => $section->id,
+            'page_slug' => $page->slug,
+            'section_key' => $section->section_key,
+            'badge' => filled($section->subtitle) ? $section->subtitle : 'إجابات قبل أن تبدأ',
+            'title' => $section->title,
+            'description' => $this->plainText($section->content),
+            'cta' => [
+                'label' => $section->cta_text,
+                'url' => $section->cta_url,
+            ],
+            'image' => $this->resolveMediaUrl($section->image),
+            'default_item_key' => $defaultItem['key'] ?? ($items[0]['key'] ?? null),
+            'items' => $items,
+        ];
+    }
+
+    /**
+     * Build the Contact Us Inquiry Form payload with copy, form fields, WhatsApp config, and resolved image URL.
+     *
+     * @return array<string, mixed>
+     */
+    private function transformContactInquiryForm(Page $page, PageSection $section): array
+    {
+        $items = is_array($section->items) ? $section->items : [];
+        $whatsappConfig = $this->resolveContactWhatsappConfig($section);
+
+        $formHeader = is_array($items['form_header'] ?? null) ? $items['form_header'] : [];
+        $sideCard = is_array($items['side_card'] ?? null) ? $items['side_card'] : [];
+        $bottomLink = is_array($items['bottom_link'] ?? null) ? $items['bottom_link'] : [];
+
+        $inquiryTypes = is_array($items['inquiry_types'] ?? null) && $items['inquiry_types'] !== []
+            ? array_values(array_filter(array_map('strval', $items['inquiry_types']), fn (string $type): bool => $type !== ''))
+            : [
+                'استفسار عام',
+                'طلب عرض توضيحي (Demo)',
+                'الأسعار والباقات',
+                'الدعم الفني',
+            ];
+
+        $fields = is_array($items['fields'] ?? null) && $items['fields'] !== []
+            ? array_values(array_map(fn (array $field): array => [
+                'key' => (string) ($field['key'] ?? ''),
+                'label' => (string) ($field['label'] ?? ''),
+                'placeholder' => $field['placeholder'] ?? null,
+                'type' => (string) ($field['type'] ?? 'text'),
+                'required' => (bool) ($field['required'] ?? false),
+                'in_quick_form' => (bool) ($field['in_quick_form'] ?? false),
+            ], array_filter($items['fields'], fn (mixed $field): bool => is_array($field) && filled($field['key'] ?? null))))
+            : $this->defaultInquiryFields();
+
+        $baseWhatsappUrl = 'https://wa.me/' . $whatsappConfig['whatsapp_number_clean'];
+
+        return [
+            'id' => $section->id,
+            'page_slug' => $page->slug,
+            'section_key' => $section->section_key,
+            'badge' => filled($section->subtitle) ? $section->subtitle : 'تواصل مع فريق صحصح',
+            'quick_badge' => filled($items['quick_badge'] ?? null) ? (string) $items['quick_badge'] : 'نموذج استشارة سريع',
+            'title' => filled($section->title) ? $section->title : 'خلينا نفهم احتياجك.',
+            'description' => $this->plainText($section->content) ?? 'املأ النموذج بالتفاصيل التي تناسبك. يمكنك السؤال عن النظام، الوحدات، الأسعار أو طريقة ملاءمته لعملك.',
+            'form_header' => [
+                'step' => filled($formHeader['step'] ?? null) ? (string) $formHeader['step'] : '01',
+                'title' => filled($formHeader['title'] ?? null) ? (string) $formHeader['title'] : 'أرسل استفسارك',
+                'subtitle' => filled($formHeader['subtitle'] ?? null) ? (string) $formHeader['subtitle'] : 'الحقول المعلمة بنجمة مطلوبة.',
+                'quick_title' => filled($formHeader['quick_title'] ?? null) ? (string) $formHeader['quick_title'] : 'أرسل استفسارك وسنعاود الاتصال بك فوراً',
+            ],
+            'side_card' => [
+                'title' => filled($sideCard['title'] ?? null) ? (string) $sideCard['title'] : 'رسالتك تبدأ الحوار',
+                'description' => filled($sideCard['description'] ?? null) ? (string) $sideCard['description'] : 'كلما شاركتنا معلومات أكثر عن نشاطك، أصبح من الأسهل توجيه النقاش إلى النقاط المهمة لك.',
+            ],
+            'info_notice' => filled($items['info_notice'] ?? null) ? (string) $items['info_notice'] : 'تواصل مباشرة عبر النموذج أو عبر الواتساب وسيتم الرد عليك في أسرع وقت.',
+            'bottom_link' => [
+                'label' => filled($bottomLink['label'] ?? null) ? (string) $bottomLink['label'] : 'استكشف القطاعات التي يخدمها صحصح',
+                'url' => filled($bottomLink['url'] ?? null) ? (string) $bottomLink['url'] : ($section->cta_url ?: '/sectors'),
+            ],
+            'submit_button_label' => filled($items['submit_button_label'] ?? null) ? (string) $items['submit_button_label'] : ($section->cta_text ?: 'إرسال الاستفسار والتواصل عبر الواتساب'),
+            'secondary_submit_label' => filled($items['secondary_submit_label'] ?? null) ? (string) $items['secondary_submit_label'] : 'إرسال الاستفسار',
+            'whatsapp_phone' => $whatsappConfig['whatsapp_phone'],
+            'whatsapp_number_clean' => $whatsappConfig['whatsapp_number_clean'],
+            'whatsapp_template' => $whatsappConfig['whatsapp_template'],
+            'base_whatsapp_url' => $baseWhatsappUrl,
+            'whatsapp_qr_code_url' => 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=' . rawurlencode($baseWhatsappUrl),
+            'inquiry_types' => $inquiryTypes,
+            'fields' => $fields,
+            'image' => $this->resolveMediaUrl($section->image),
+        ];
+    }
+
+    /**
+     * Resolve WhatsApp phone, digits-only number, and message template from the inquiry_form section with safe fallbacks.
+     *
+     * @return array{whatsapp_phone: string, whatsapp_number_clean: string, whatsapp_template: string}
+     */
+    private function resolveContactWhatsappConfig(?PageSection $section): array
+    {
+        $items = is_array($section?->items) ? $section->items : [];
+
+        $whatsappPhone = filled($items['whatsapp_phone'] ?? null)
+            ? trim((string) $items['whatsapp_phone'])
+            : '+20 12 88863631';
+
+        $cleanPhone = preg_replace('/\D+/', '', $whatsappPhone) ?: '201288863631';
+
+        $whatsappTemplate = filled($items['whatsapp_template'] ?? null)
+            ? (string) $items['whatsapp_template']
+            : "انا اسمى {name} \nموضوع رسالتى هو {message}";
+
+        return [
+            'whatsapp_phone' => $whatsappPhone,
+            'whatsapp_number_clean' => $cleanPhone,
+            'whatsapp_template' => $whatsappTemplate,
+        ];
+    }
+
+    /**
+     * Default dynamic field definitions for quick and full inquiry forms.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function defaultInquiryFields(): array
+    {
+        return [
+            [
+                'key' => 'name',
+                'label' => 'الاسم الكامل',
+                'placeholder' => 'اكتب اسمك الكامل',
+                'type' => 'text',
+                'required' => true,
+                'in_quick_form' => true,
+            ],
+            [
+                'key' => 'phone',
+                'label' => 'رقم الهاتف / الواتساب',
+                'placeholder' => 'مثال: 01012345678',
+                'type' => 'tel',
+                'required' => true,
+                'in_quick_form' => true,
+            ],
+            [
+                'key' => 'message',
+                'label' => 'تفاصيل الاستفسار / الرسالة',
+                'placeholder' => 'اكتب استفسارك أو تفاصيل نشاطك (اختياري)...',
+                'type' => 'textarea',
+                'required' => false,
+                'in_quick_form' => true,
+            ],
+            [
+                'key' => 'email',
+                'label' => 'البريد الإلكتروني',
+                'placeholder' => 'name@company.com',
+                'type' => 'email',
+                'required' => false,
+                'in_quick_form' => false,
+            ],
+            [
+                'key' => 'business_name',
+                'label' => 'اسم النشاط / الشركة',
+                'placeholder' => 'اكتب اسم شركتك أو نشاطك',
+                'type' => 'text',
+                'required' => false,
+                'in_quick_form' => false,
+            ],
+            [
+                'key' => 'inquiry_type',
+                'label' => 'نوع الاستفسار',
+                'placeholder' => 'اختر نوع الاستفسار',
+                'type' => 'select',
+                'required' => false,
+                'in_quick_form' => false,
+            ],
+            [
+                'key' => 'subject',
+                'label' => 'موضوع الرسالة',
+                'placeholder' => 'عنوان مختصر للاستفسار',
+                'type' => 'text',
+                'required' => false,
+                'in_quick_form' => false,
             ],
         ];
     }

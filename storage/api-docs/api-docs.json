@@ -5327,6 +5327,282 @@
                 }
             }
         },
+        "/api/contact/inquiry": {
+            "get": {
+                "tags": [
+                    "Contact Us (تواصل معنا)"
+                ],
+                "summary": "بيانات قسم نموذج التواصل وإعدادات الواتساب (Contact Us — Inquiry Form)",
+                "description": "Return the active Contact Us inquiry form section payload including copy, form headers, side card, info notice, bottom link, inquiry types, dynamic field definitions, WhatsApp phone/template/base URL/QR code URL, and resolved image URL. Returns 404 if the contact page or inquiry_form section is missing or inactive.",
+                "operationId": "dd757e65703c3a1b7cf1ad368b49ac1a",
+                "responses": {
+                    "200": {
+                        "description": "Contact Us Inquiry Form payload",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "status": "success",
+                                    "data": {
+                                        "id": 36,
+                                        "page_slug": "contact",
+                                        "section_key": "inquiry_form",
+                                        "badge": "تواصل مع فريق صحصح",
+                                        "quick_badge": "نموذج استشارة سريع",
+                                        "title": "خلينا نفهم احتياجك.",
+                                        "description": "املأ النموذج بالتفاصيل التي تناسبك. يمكنك السؤال عن النظام، الوحدات، الأسعار أو طريقة ملاءمته لعملك.",
+                                        "form_header": {
+                                            "step": "01",
+                                            "title": "أرسل استفسارك",
+                                            "subtitle": "الحقول المعلمة بنجمة مطلوبة.",
+                                            "quick_title": "أرسل استفسارك وسنعاود الاتصال بك فوراً"
+                                        },
+                                        "side_card": {
+                                            "title": "رسالتك تبدأ الحوار",
+                                            "description": "كلما شاركتنا معلومات أكثر عن نشاطك، أصبح من الأسهل توجيه النقاش إلى النقاط المهمة لك."
+                                        },
+                                        "info_notice": "تواصل مباشرة عبر النموذج أو عبر الواتساب وسيتم الرد عليك في أسرع وقت.",
+                                        "bottom_link": {
+                                            "label": "استكشف القطاعات التي يخدمها صحصح",
+                                            "url": "/sectors"
+                                        },
+                                        "submit_button_label": "إرسال الاستفسار والتواصل عبر الواتساب",
+                                        "secondary_submit_label": "إرسال الاستفسار",
+                                        "whatsapp_phone": "+20 12 88863631",
+                                        "whatsapp_number_clean": "201288863631",
+                                        "whatsapp_template": "انا اسمى {name} \nموضوع رسالتى هو {message}",
+                                        "base_whatsapp_url": "https://wa.me/201288863631",
+                                        "whatsapp_qr_code_url": "https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=https%3A%2F%2Fwa.me%2F201288863631",
+                                        "inquiry_types": [
+                                            "استفسار عام",
+                                            "طلب عرض توضيحي (Demo)",
+                                            "الأسعار والباقات",
+                                            "الدعم الفني"
+                                        ],
+                                        "fields": [
+                                            {
+                                                "key": "name",
+                                                "label": "الاسم الكامل",
+                                                "placeholder": "اكتب اسمك الكامل",
+                                                "type": "text",
+                                                "required": true,
+                                                "in_quick_form": true
+                                            },
+                                            {
+                                                "key": "phone",
+                                                "label": "رقم الهاتف / الواتساب",
+                                                "placeholder": "مثال: 01012345678",
+                                                "type": "tel",
+                                                "required": true,
+                                                "in_quick_form": true
+                                            },
+                                            {
+                                                "key": "message",
+                                                "label": "تفاصيل الاستفسار / الرسالة",
+                                                "placeholder": "اكتب استفسارك أو تفاصيل نشاطك (اختياري)...",
+                                                "type": "textarea",
+                                                "required": false,
+                                                "in_quick_form": true
+                                            }
+                                        ],
+                                        "image": null
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Contact inquiry form not found or inactive",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "status": "error",
+                                    "message": "Contact inquiry form not found."
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Contact Us (تواصل معنا)"
+                ],
+                "summary": "إرسال استفسار جديد وتجهيز رابط ورمز QR للواتساب (Contact Us — Submit Inquiry)",
+                "description": "Validate and store a ContactInquiry record, render the configured WhatsApp template from the contact inquiry_form section, and return the WhatsApp direct URL and QR code URL.",
+                "operationId": "d4146b4c536f158e69b1b5d2376d2420",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "أحمد محمد"
+                                    },
+                                    "phone": {
+                                        "type": "string",
+                                        "example": "01012345678"
+                                    },
+                                    "message": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "example": "أرغب في معرفة باقات الاشتراك لثلاثة فروع."
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "nullable": true,
+                                        "example": "ahmed@example.com"
+                                    },
+                                    "business_name": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "example": "شركة النجاح للتجارة"
+                                    },
+                                    "inquiry_type": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "example": "طلب عرض توضيحي (Demo)"
+                                    },
+                                    "subject": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "example": "طلب تجربة نظام صحصح"
+                                    }
+                                },
+                                "required": [
+                                    "name",
+                                    "phone"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Inquiry stored and WhatsApp link generated",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "status": "success",
+                                    "message": "تم استلام رسالتك وتجهيز رابط التواصل عبر الواتساب بنجاح.",
+                                    "data": {
+                                        "id": 1,
+                                        "name": "أحمد محمد",
+                                        "phone": "01012345678",
+                                        "message": "أرغب في معرفة باقات الاشتراك لثلاثة فروع.",
+                                        "email": "ahmed@example.com",
+                                        "business_name": "شركة النجاح للتجارة",
+                                        "inquiry_type": "طلب عرض توضيحي (Demo)",
+                                        "subject": "طلب تجربة نظام صحصح",
+                                        "formatted_message": "انا اسمى أحمد محمد \nموضوع رسالتى هو أرغب في معرفة باقات الاشتراك لثلاثة فروع.",
+                                        "whatsapp_phone": "+20 12 88863631",
+                                        "whatsapp_url": "https://wa.me/201288863631?text=%D8%A7%D9%86%D8%A7%20%D8%A7%D8%B3%D9%85%D9%89%20%D8%A3%D8%AD%D9%85%D8%AF%20%D9%85%D8%AD%D9%85%D8%AF%20%0A%D9%85%D9%88%D8%B6%D9%88%D8%B9%20%D8%B1%D8%B3%D8%A7%D9%84%D8%AA%D9%89%20%D9%87%D9%88%20%D8%A3%D8%B1%D8%BA%D8%A8%20%D9%81%D9%8A%20%D9%85%D8%B9%D8%B1%D9%81%D8%A9%20%D8%A8%D8%A7%D9%82%D8%A7%D8%AA%20%D8%A7%D9%84%D8%A7%D8%B4%D8%AA%D8%B1%D8%A7%D9%83%20%D9%84%D8%AB%D9%84%D8%A7%D8%AB%D8%A9%20%D9%81%D8%B1%D9%88%D8%B9.",
+                                        "whatsapp_qr_code_url": "https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=https%3A%2F%2Fwa.me%2F201288863631%3Ftext%3D..."
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "message": "The name field is required. (and 1 more error)",
+                                    "errors": {
+                                        "name": [
+                                            "The name field is required."
+                                        ],
+                                        "phone": [
+                                            "The phone field is required."
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/contact/cta": {
+            "get": {
+                "tags": [
+                    "Contact Us (تواصل معنا)"
+                ],
+                "summary": "بيانات قسم الأسئلة الشائعة والدعوة لاتخاذ إجراء في صفحة تواصل معنا (Contact Us — CTA / FAQ Section)",
+                "description": "Return the active Contact Us CTA section payload (\"إجابات قبل أن تبدأ — أسئلة شائعة\") including badge, title, description, cta link, default_item_key, numbered FAQ accordion items (question, answer, is_default, image), and section image URL (resolved via asset() when stored, preserving http/https URLs, or null when unset). Returns 404 if the contact page or cta section is missing or inactive.",
+                "operationId": "14b775dab25f5580a4e67e854451b2e2",
+                "responses": {
+                    "200": {
+                        "description": "Contact Us CTA payload",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "status": "success",
+                                    "data": {
+                                        "id": 35,
+                                        "page_slug": "contact",
+                                        "section_key": "cta",
+                                        "badge": "إجابات قبل أن تبدأ",
+                                        "title": "أسئلة شائعة",
+                                        "description": "إليك إجابات مختصرة عن التواصل وما يمكنك استكشافه الآن.",
+                                        "cta": {
+                                            "label": "شاهد المميزات بالتفصيل",
+                                            "url": "/features"
+                                        },
+                                        "image": "http://localhost/storage/page-sections/contact-cta.png",
+                                        "default_item_key": "how-to-contact",
+                                        "items": [
+                                            {
+                                                "key": "how-to-contact",
+                                                "question": "كيف أتواصل مع فريق صحصح؟",
+                                                "answer": "يمكنك إرسال رسالتك مباشرة عبر نموذج التواصل في هذه الصفحة، أو التواصل عبر البريد الإلكتروني والهاتف المسجلين في بيانات المنصة، وسيرد عليك فريقنا خلال ساعات العمل.",
+                                                "is_default": true,
+                                                "image": null
+                                            },
+                                            {
+                                                "key": "request-demo",
+                                                "question": "هل أستطيع طلب عرض توضيحي؟",
+                                                "answer": "نعم، يمكنك اختيار طلب عرض توضيحي من نموذج التواصل وتحديد اسم النشاط وعدد الفروع، وسيقوم فريقنا بترتيب عرض عملي يناسب احتياجك.",
+                                                "is_default": false,
+                                                "image": null
+                                            },
+                                            {
+                                                "key": "message-details",
+                                                "question": "ما المعلومات التي أكتبها في الرسالة؟",
+                                                "answer": "يفضل كتابة اسمك، وسيلة التواصل المناسبة (البريد الإلكتروني أو الهاتف)، طبيعة نشاطك التجاري، وأي وحدة أو استفسار ترغب في معرفته لنتمكن من مساعدتك بأسرع وقت.",
+                                                "is_default": false,
+                                                "image": null
+                                            }
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Contact CTA not found or inactive",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "status": "error",
+                                    "message": "Contact CTA not found."
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/pricing-plans": {
             "get": {
                 "tags": [
@@ -5566,6 +5842,303 @@
                     }
                 }
             }
+        },
+        "/api/comments": {
+            "get": {
+                "tags": [
+                    "Comments & Reviews"
+                ],
+                "summary": "جلب التعليقات المعتمدة (Approved Comments)",
+                "description": "Public endpoint. Returns only comments whose status is approved, ordered from newest to oldest. Pending and rejected comments are never exposed.",
+                "operationId": "bf69b473fd798375458dfac40a42648f",
+                "responses": {
+                    "200": {
+                        "description": "Approved comments",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "status": "success",
+                                    "data": [
+                                        {
+                                            "id": 3,
+                                            "author_name": "أحمد محمد",
+                                            "body": "النظام سريع وسهل الاستخدام، أنصح به.",
+                                            "status": "approved",
+                                            "approved_at": "2026-11-30T12:00:00.000000Z",
+                                            "created_at": "2026-11-30T11:30:00.000000Z"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Comments & Reviews"
+                ],
+                "summary": "إرسال تعليق جديد (يتطلب Bearer Token وتحقق Turnstile)",
+                "description": "Requires a valid Sanctum bearer token and Cloudflare Turnstile verification. The comment is stored with status=pending and approved_at=null until a Filament admin approves it in /admin.",
+                "operationId": "77953d1807847899b1ed545c02aaf05b",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "body": {
+                                        "type": "string",
+                                        "maxLength": 2000,
+                                        "example": "النظام سريع وسهل الاستخدام، أنصح به."
+                                    },
+                                    "author_name": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "maxLength": 255,
+                                        "example": "أحمد محمد"
+                                    },
+                                    "cf_turnstile_response": {
+                                        "type": "string",
+                                        "description": "Cloudflare Turnstile token (captcha_token is accepted as an alias)",
+                                        "example": "0xxxxxx..."
+                                    },
+                                    "captcha_token": {
+                                        "type": "string",
+                                        "description": "Alias of cf_turnstile_response",
+                                        "nullable": true,
+                                        "example": "0xxxxxx..."
+                                    }
+                                },
+                                "required": [
+                                    "body",
+                                    "cf_turnstile_response"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Comment queued for moderation",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "status": "success",
+                                    "message": "تم استلام تعليقك، وسيظهر بعد مراجعة الإدارة.",
+                                    "data": {
+                                        "id": 4,
+                                        "author_name": "أحمد محمد",
+                                        "body": "النظام سريع وسهل الاستخدام، أنصح به.",
+                                        "status": "pending",
+                                        "approved_at": null,
+                                        "created_at": "2026-11-30T13:00:00.000000Z"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing or invalid Sanctum token",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "message": "Unauthenticated."
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Turnstile verification failed or validation error",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "status": "error",
+                                    "message": "فشل التحقق من أنك لست روبوت (Cloudflare Turnstile).",
+                                    "errors": {
+                                        "cf_turnstile_response": [
+                                            "فشل التحقق الأمني، يرجى المحاولة مرة أخرى."
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/reviews": {
+            "post": {
+                "tags": [
+                    "Comments & Reviews"
+                ],
+                "summary": "إرسال أو تحديث تقييم النجوم (يتطلب Bearer Token وتحقق Turnstile)",
+                "description": "Requires a valid Sanctum bearer token and Cloudflare Turnstile verification. Creates or updates the authenticated user's rating (1-5 stars, optional comment) and returns the refreshed rating summary.",
+                "operationId": "b2ab89c6b986490085dc747fa1adc3ea",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "rating": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 5,
+                                        "example": 5
+                                    },
+                                    "comment": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "maxLength": 1500,
+                                        "example": "تجربة ممتازة لفريقنا."
+                                    },
+                                    "author_name": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "maxLength": 255,
+                                        "example": "أحمد محمد"
+                                    },
+                                    "cf_turnstile_response": {
+                                        "type": "string",
+                                        "description": "Cloudflare Turnstile token (captcha_token is accepted as an alias)",
+                                        "example": "0xxxxxx..."
+                                    },
+                                    "captcha_token": {
+                                        "type": "string",
+                                        "description": "Alias of cf_turnstile_response",
+                                        "nullable": true,
+                                        "example": "0xxxxxx..."
+                                    }
+                                },
+                                "required": [
+                                    "rating",
+                                    "cf_turnstile_response"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Review saved or updated with the latest summary",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "status": "success",
+                                    "message": "تم حفظ تقييمك بنجاح.",
+                                    "data": {
+                                        "review": {
+                                            "id": 2,
+                                            "author_name": "أحمد محمد",
+                                            "rating": 5,
+                                            "comment": "تجربة ممتازة لفريقنا.",
+                                            "created_at": "2026-11-30T13:05:00.000000Z"
+                                        },
+                                        "summary": {
+                                            "average_rating": 4.5,
+                                            "total_reviews": 2,
+                                            "stars_breakdown": {
+                                                "5": 1,
+                                                "4": 1,
+                                                "3": 0,
+                                                "2": 0,
+                                                "1": 0
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing or invalid Sanctum token",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "message": "Unauthenticated."
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Turnstile verification failed or invalid rating",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "status": "error",
+                                    "message": "فشل التحقق من أنك لست روبوت (Cloudflare Turnstile).",
+                                    "errors": {
+                                        "cf_turnstile_response": [
+                                            "فشل التحقق الأمني، يرجى المحاولة مرة أخرى."
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "get": {
+                "tags": [
+                    "Comments & Reviews"
+                ],
+                "summary": "ملخص التقييمات وقائمة التقييمات المعتمدة (Rating Summary)",
+                "description": "Public endpoint. Returns the average rating, total number of approved reviews, a 5-to-1 star breakdown, and the approved reviews list.",
+                "operationId": "6c6116f89d024975365d43e5e0ec3632",
+                "responses": {
+                    "200": {
+                        "description": "Star rating summary and approved reviews",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "status": "success",
+                                    "data": {
+                                        "average_rating": 4.5,
+                                        "total_reviews": 2,
+                                        "stars_breakdown": {
+                                            "5": 1,
+                                            "4": 1,
+                                            "3": 0,
+                                            "2": 0,
+                                            "1": 0
+                                        },
+                                        "reviews": [
+                                            {
+                                                "id": 2,
+                                                "author_name": "أحمد محمد",
+                                                "rating": 5,
+                                                "comment": "تجربة ممتازة لفريقنا.",
+                                                "created_at": "2026-11-30T13:05:00.000000Z"
+                                            }
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     },
     "tags": [
@@ -5631,7 +6204,11 @@
         },
         {
             "name": "Contact Us (تواصل معنا)",
-            "description": "واجهات صفحة تواصل معنا (Contact Us) — قسم البداية (Hero) وبقية أقسام الصفحة."
+            "description": "واجهات صفحة تواصل معنا (Contact Us) — قسم البداية (Hero)، نموذج الاستفسار والواتساب (Inquiry Form)، وبقية أقسام الصفحة."
+        },
+        {
+            "name": "Comments & Reviews",
+            "description": "التعليقات والتقييمات — جلب التعليقات المعتمدة، إرسال تعليق جديد يخضع لمراجعة الإدارة، إرسال/تحديث تقييم النجوم (1-5)، وملخص التقييمات. عمليات الإرسال تتطلب Bearer Token (Sanctum) وتحقق Cloudflare Turnstile عبر الحقل cf_turnstile_response (أو captcha_token)."
         }
     ],
     "components": {

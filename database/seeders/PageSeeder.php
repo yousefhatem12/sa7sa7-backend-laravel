@@ -1312,6 +1312,148 @@ class PageSeeder extends Seeder
                     'sort_order' => 0,
                 ]
             );
+
+            PageSection::firstOrCreate(
+                ['page_id' => $contact->id, 'section_key' => 'cta'],
+                [
+                    'title' => 'أسئلة شائعة',
+                    'subtitle' => 'إجابات قبل أن تبدأ',
+                    'content' => 'إليك إجابات مختصرة عن التواصل وما يمكنك استكشافه الآن.',
+                    'items' => [
+                        [
+                            'key' => 'how-to-contact',
+                            'title' => 'كيف أتواصل مع فريق صحصح؟',
+                            'description' => 'يمكنك إرسال رسالتك مباشرة عبر نموذج التواصل في هذه الصفحة، أو التواصل عبر البريد الإلكتروني والهاتف المسجلين في بيانات المنصة، وسيرد عليك فريقنا خلال ساعات العمل.',
+                            'is_default' => true,
+                            'image' => null,
+                        ],
+                        [
+                            'key' => 'request-demo',
+                            'title' => 'هل أستطيع طلب عرض توضيحي؟',
+                            'description' => 'نعم، يمكنك اختيار طلب عرض توضيحي من نموذج التواصل وتحديد اسم النشاط وعدد الفروع، وسيقوم فريقنا بترتيب عرض عملي يناسب احتياجك.',
+                            'is_default' => false,
+                            'image' => null,
+                        ],
+                        [
+                            'key' => 'message-details',
+                            'title' => 'ما المعلومات التي أكتبها في الرسالة؟',
+                            'description' => 'يفضل كتابة اسمك، وسيلة التواصل المناسبة (البريد الإلكتروني أو الهاتف)، طبيعة نشاطك التجاري، وأي وحدة أو استفسار ترغب في معرفته لنتمكن من مساعدتك بأسرع وقت.',
+                            'is_default' => false,
+                            'image' => null,
+                        ],
+                    ],
+                    'image' => null,
+                    'cta_text' => 'شاهد المميزات بالتفصيل',
+                    'cta_url' => '/features',
+                    'is_active' => true,
+                    'sort_order' => 1,
+                ]
+            );
+
+            $cleanWhatsapp = '201288863631';
+            $baseWhatsappUrl = 'https://wa.me/' . $cleanWhatsapp;
+
+            PageSection::firstOrCreate(
+                ['page_id' => $contact->id, 'section_key' => 'inquiry_form'],
+                [
+                    'title' => 'خلينا نفهم احتياجك.',
+                    'subtitle' => 'تواصل مع فريق صحصح',
+                    'content' => 'املأ النموذج بالتفاصيل التي تناسبك. يمكنك السؤال عن النظام، الوحدات، الأسعار أو طريقة ملاءمته لعملك.',
+                    'items' => [
+                        'quick_badge' => 'نموذج استشارة سريع',
+                        'form_header' => [
+                            'step' => '01',
+                            'title' => 'أرسل استفسارك',
+                            'subtitle' => 'الحقول المعلمة بنجمة مطلوبة.',
+                            'quick_title' => 'أرسل استفسارك وسنعاود الاتصال بك فوراً',
+                        ],
+                        'side_card' => [
+                            'title' => 'رسالتك تبدأ الحوار',
+                            'description' => 'كلما شاركتنا معلومات أكثر عن نشاطك، أصبح من الأسهل توجيه النقاش إلى النقاط المهمة لك.',
+                        ],
+                        'info_notice' => 'تواصل مباشرة عبر النموذج أو عبر الواتساب وسيتم الرد عليك في أسرع وقت.',
+                        'bottom_link' => [
+                            'label' => 'استكشف القطاعات التي يخدمها صحصح',
+                            'url' => '/sectors',
+                        ],
+                        'submit_button_label' => 'إرسال الاستفسار والتواصل عبر الواتساب',
+                        'secondary_submit_label' => 'إرسال الاستفسار',
+                        'whatsapp_phone' => '+20 12 88863631',
+                        'whatsapp_number_clean' => $cleanWhatsapp,
+                        'whatsapp_template' => "انا اسمى {name} \nموضوع رسالتى هو {message}",
+                        'whatsapp_qr_code_url' => 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=' . rawurlencode($baseWhatsappUrl),
+                        'inquiry_types' => [
+                            'استفسار عام',
+                            'طلب عرض توضيحي (Demo)',
+                            'الأسعار والباقات',
+                            'الدعم الفني',
+                        ],
+                        'fields' => [
+                            [
+                                'key' => 'name',
+                                'label' => 'الاسم الكامل',
+                                'placeholder' => 'اكتب اسمك الكامل',
+                                'type' => 'text',
+                                'required' => true,
+                                'in_quick_form' => true,
+                            ],
+                            [
+                                'key' => 'phone',
+                                'label' => 'رقم الهاتف / الواتساب',
+                                'placeholder' => 'مثال: 01012345678',
+                                'type' => 'tel',
+                                'required' => true,
+                                'in_quick_form' => true,
+                            ],
+                            [
+                                'key' => 'message',
+                                'label' => 'تفاصيل الاستفسار / الرسالة',
+                                'placeholder' => 'اكتب استفسارك أو تفاصيل نشاطك (اختياري)...',
+                                'type' => 'textarea',
+                                'required' => false,
+                                'in_quick_form' => true,
+                            ],
+                            [
+                                'key' => 'email',
+                                'label' => 'البريد الإلكتروني',
+                                'placeholder' => 'name@company.com',
+                                'type' => 'email',
+                                'required' => false,
+                                'in_quick_form' => false,
+                            ],
+                            [
+                                'key' => 'business_name',
+                                'label' => 'اسم النشاط / الشركة',
+                                'placeholder' => 'اكتب اسم شركتك أو نشاطك',
+                                'type' => 'text',
+                                'required' => false,
+                                'in_quick_form' => false,
+                            ],
+                            [
+                                'key' => 'inquiry_type',
+                                'label' => 'نوع الاستفسار',
+                                'placeholder' => 'اختر نوع الاستفسار',
+                                'type' => 'select',
+                                'required' => false,
+                                'in_quick_form' => false,
+                            ],
+                            [
+                                'key' => 'subject',
+                                'label' => 'موضوع الرسالة',
+                                'placeholder' => 'عنوان مختصر للاستفسار',
+                                'type' => 'text',
+                                'required' => false,
+                                'in_quick_form' => false,
+                            ],
+                        ],
+                    ],
+                    'image' => null,
+                    'cta_text' => 'إرسال الاستفسار والتواصل عبر الواتساب',
+                    'cta_url' => '/sectors',
+                    'is_active' => true,
+                    'sort_order' => 2,
+                ]
+            );
         }
 
         if ($advantages) {

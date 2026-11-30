@@ -35,4 +35,13 @@ return [
         ],
     ],
 
+    'turnstile' => [
+        'site_key' => env('CLOUDFLARE_TURNSTILE_SITE_KEY'),
+        'secret_key' => env('CLOUDFLARE_TURNSTILE_SECRET_KEY'),
+        'enabled' => filter_var(
+            env('CLOUDFLARE_TURNSTILE_ENABLED', filled(env('CLOUDFLARE_TURNSTILE_SECRET_KEY'))),
+            FILTER_VALIDATE_BOOLEAN
+        ),
+    ],
+
 ];
