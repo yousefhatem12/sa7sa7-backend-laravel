@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\PageResource\Pages;
 
 use App\Filament\Resources\PageResource;
+use App\Support\CmsCache;
 use Filament\Actions;
 use Filament\Resources\Pages\ListRecords;
 
@@ -15,5 +16,18 @@ class ListPages extends ListRecords
         return [
             Actions\CreateAction::make(),
         ];
+    }
+
+    /**
+     * Filament reorders with a query-builder update, which skips model events.
+     * Invalidate the public API cache explicitly so the new order is visible.
+     *
+     * @param  array<int | string>  $order
+     */
+    public function reorderTable(array $order): void
+    {
+        parent::reorderTable($order);
+
+        CmsCache::invalidate();
     }
 }

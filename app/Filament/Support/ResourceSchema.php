@@ -2,6 +2,7 @@
 
 namespace App\Filament\Support;
 
+use Closure;
 use Filament\Forms;
 use Filament\Forms\Get;
 use Filament\Forms\Set;
@@ -57,8 +58,11 @@ final class ResourceSchema
             ->helperText('ارفع صورة حقيقية بصيغة JPG أو PNG أو WEBP (حتى 5MB). الصورة تُحفظ في مجلد الوسائط العام وتظهر في الـ API مباشرة.');
     }
 
-    public static function publishingSection(bool $withFeatured = false): Forms\Components\Section
-    {
+    public static function publishingSection(
+        bool $withFeatured = false,
+        ?Closure $sortOrderDefault = null,
+        ?string $sortOrderHelperText = null,
+    ): Forms\Components\Section {
         $schema = [];
 
         if ($withFeatured) {
@@ -71,11 +75,22 @@ final class ResourceSchema
             ->label('نشط')
             ->default(true);
 
-        $schema[] = Forms\Components\TextInput::make('sort_order')
+        $sortOrder = Forms\Components\TextInput::make('sort_order')
             ->label('الترتيب')
             ->numeric()
-            ->default(0)
             ->required();
+
+        if ($sortOrderDefault !== null) {
+            $sortOrder->default($sortOrderDefault);
+        } else {
+            $sortOrder->default(0);
+        }
+
+        if ($sortOrderHelperText !== null) {
+            $sortOrder->helperText($sortOrderHelperText);
+        }
+
+        $schema[] = $sortOrder;
 
         return Forms\Components\Section::make('النشر والترتيب')
             ->schema($schema)

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\PageResource\Pages;
+use App\Filament\Resources\PageResource\RelationManagers\SectionsRelationManager;
 use App\Filament\Support\ResourceSchema;
 use App\Models\Page;
 use Filament\Forms;
@@ -72,7 +73,10 @@ class PageResource extends Resource
                     ])
                     ->collapsed(),
 
-                ResourceSchema::publishingSection(),
+                ResourceSchema::publishingSection(
+                    sortOrderDefault: fn (): int => (int) Page::max('sort_order') + 1,
+                    sortOrderHelperText: 'القيمة الأقل تظهر أولاً. يمكنك أيضاً ترتيب الصفحات بالسحب من الجدول.',
+                ),
             ]);
     }
 
@@ -99,6 +103,11 @@ class PageResource extends Resource
                 ...ResourceSchema::publishingColumns(),
             ])
             ->defaultSort('sort_order')
+            ->reorderable('sort_order')
+            ->authorizeReorder(fn (): bool => auth()->user()?->can('reorder_page') ?? true)
+            ->reorderRecordsTriggerAction(fn (Tables\Actions\Action $action, bool $isReordering) => $action
+                ->label($isReordering ? 'إنهاء الترتيب' : 'ترتيب بالسحب')
+                ->color($isReordering ? 'success' : 'warning'))
             ->filters([
                 ResourceSchema::activeFilter(),
             ])
@@ -115,7 +124,9 @@ class PageResource extends Resource
 
     public static function getRelations(): array
     {
-        return [];
+        return [
+            SectionsRelationManager::class,
+        ];
     }
 
     public static function getPages(): array

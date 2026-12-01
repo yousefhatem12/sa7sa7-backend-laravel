@@ -475,7 +475,12 @@ class PageSectionResource extends Resource
                     ])
                     ->columns(2),
 
-                ResourceSchema::publishingSection(),
+                ResourceSchema::publishingSection(
+                    sortOrderDefault: fn (Get $get): int => (int) PageSection::query()
+                        ->when($get('page_id'), fn ($query, $pageId) => $query->where('page_id', $pageId))
+                        ->max('sort_order') + 1,
+                    sortOrderHelperText: 'القيمة الأقل تظهر أولاً داخل صفحتها. لترتيب أقسام صفحة معينة بالسحب، اختر الصفحة من الفلتر أولاً.',
+                ),
             ]);
     }
 
@@ -502,9 +507,14 @@ class PageSectionResource extends Resource
                 ...ResourceSchema::publishingColumns(),
             ])
             ->defaultSort('sort_order')
+            ->reorderable('sort_order')
+            ->authorizeReorder(fn (): bool => auth()->user()?->can('reorder_page::section') ?? true)
+            ->reorderRecordsTriggerAction(fn (Tables\Actions\Action $action, bool $isReordering) => $action
+                ->label($isReordering ? 'إنهاء الترتيب' : 'ترتيب بالسحب')
+                ->color($isReordering ? 'success' : 'warning'))
             ->filters([
                 Tables\Filters\SelectFilter::make('page_id')
-                    ->label('الصفحة')
+                    ->label('الصفحة (اخترها لترتيب أقسامها)')
                     ->relationship('page', 'title'),
                 ResourceSchema::activeFilter(),
             ])
