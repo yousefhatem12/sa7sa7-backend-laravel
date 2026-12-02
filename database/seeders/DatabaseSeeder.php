@@ -20,12 +20,7 @@ class DatabaseSeeder extends Seeder
             PricingPlanSeeder::class,
             TutorialSeeder::class,
             SettingSeeder::class,
+            CommentReviewSeeder::class,
         ]);
-
-        // Mock media is optional and only for local development/demo data.
-        // Keeping it out of the default test seed preserves image-fallback API contracts.
-        if (app()->environment('local')) {
-            $this->call(MockMediaSeeder::class);
-        }
     }
 }

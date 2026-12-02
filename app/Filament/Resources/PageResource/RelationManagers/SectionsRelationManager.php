@@ -61,6 +61,7 @@ class SectionsRelationManager extends RelationManager
                     ->sortable(),
                 Tables\Columns\ImageColumn::make('image')
                     ->label('الصورة')
+                    ->disk('public')
                     ->square()
                     ->toggleable(),
                 Tables\Columns\IconColumn::make('is_active')

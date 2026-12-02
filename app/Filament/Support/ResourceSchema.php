@@ -55,6 +55,9 @@ final class ResourceSchema
             ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
             ->maxSize(5120)
             ->imageEditor()
+            ->deletable()
+            ->fetchFileInformation()
+            ->nullable()
             ->helperText('ارفع صورة حقيقية بصيغة JPG أو PNG أو WEBP (حتى 5MB). الصورة تُحفظ في مجلد الوسائط العام وتظهر في الـ API مباشرة.');
     }
 

@@ -498,6 +498,7 @@ class PageSectionResource extends Resource
                     ->searchable(),
                 Tables\Columns\ImageColumn::make('image')
                     ->label('صورة القسم')
+                    ->disk('public')
                     ->square()
                     ->toggleable(),
                 Tables\Columns\TextColumn::make('title')

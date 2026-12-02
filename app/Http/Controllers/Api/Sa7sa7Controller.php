@@ -20,6 +20,7 @@ use App\Services\TurnstileVerifier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
 use OpenApi\Attributes as OA;
 
 class Sa7sa7Controller extends Controller
@@ -4748,7 +4749,7 @@ class Sa7sa7Controller extends Controller
             'title' => filled($heroSection->title) ? $heroSection->title : $homePage->hero_title,
             'highlighted_text' => $highlighted['title'] ?? null,
             'description' => $description,
-            'image' => $this->resolveMediaUrl($heroSection->image ?: $homePage->hero_image),
+            'image' => $this->resolveMediaUrl($heroSection->image) ?? $this->resolveMediaUrl($homePage->hero_image),
             'primary_cta' => [
                 'label' => filled($heroSection->cta_text) ? $heroSection->cta_text : $homePage->cta_text,
                 'url' => filled($heroSection->cta_url) ? $heroSection->cta_url : $homePage->cta_url,
@@ -4892,8 +4893,7 @@ class Sa7sa7Controller extends Controller
         $tabKey = (string) ($item['key'] ?? '');
         $moduleSlug = self::SHOWCASE_MODULE_SLUG_MAP[$tabKey] ?? $tabKey;
         $fallbackModuleImage = $modulesBySlug->get($moduleSlug)?->image;
-        $rawImage = filled($item['image'] ?? null) ? (string) $item['image'] : $fallbackModuleImage;
-        $resolvedImage = $this->resolveMediaUrl($rawImage);
+        $resolvedImage = $this->resolveMediaUrl($item['image'] ?? null) ?? $this->resolveMediaUrl($fallbackModuleImage);
 
         return [
             'key' => $tabKey,
@@ -5004,7 +5004,6 @@ class Sa7sa7Controller extends Controller
                 $slug = (string) ($item['slug'] ?? $item['key']);
                 $key = (string) ($item['key'] ?? $slug);
                 $fallbackSectorImage = $sectorsBySlug->get($slug)?->image;
-                $rawImage = filled($item['image'] ?? null) ? (string) $item['image'] : $fallbackSectorImage;
 
                 return [
                     'key' => $key,
@@ -5014,7 +5013,7 @@ class Sa7sa7Controller extends Controller
                     'description' => $item['description'] ?? null,
                     'highlights' => array_values($item['highlights'] ?? []),
                     'icon' => $this->resolveIcon($item['icon'] ?? null),
-                    'image' => $this->resolveMediaUrl($rawImage),
+                    'image' => $this->resolveMediaUrl($item['image'] ?? null) ?? $this->resolveMediaUrl($fallbackSectorImage),
                 ];
             })
             ->values()
@@ -5199,7 +5198,7 @@ class Sa7sa7Controller extends Controller
             'title' => filled($section->title) ? $section->title : $page->hero_title,
             'highlighted_text' => $highlighted['title'] ?? null,
             'description' => $this->plainText($rawDescription),
-            'image' => $this->resolveMediaUrl($section->image ?: $page->hero_image),
+            'image' => $this->resolveMediaUrl($section->image) ?? $this->resolveMediaUrl($page->hero_image),
             'primary_cta' => [
                 'label' => filled($section->cta_text) ? $section->cta_text : $page->cta_text,
                 'url' => filled($section->cta_url) ? $section->cta_url : $page->cta_url,
@@ -5459,7 +5458,7 @@ class Sa7sa7Controller extends Controller
             'title' => filled($section->title) ? $section->title : $page->hero_title,
             'highlighted_text' => $highlighted['title'] ?? null,
             'description' => $this->plainText($rawDescription),
-            'image' => $this->resolveMediaUrl($section->image ?: $page->hero_image),
+            'image' => $this->resolveMediaUrl($section->image) ?? $this->resolveMediaUrl($page->hero_image),
             'primary_cta' => [
                 'label' => filled($section->cta_text) ? $section->cta_text : $page->cta_text,
                 'url' => filled($section->cta_url) ? $section->cta_url : $page->cta_url,
@@ -5896,7 +5895,7 @@ class Sa7sa7Controller extends Controller
                     'url' => $secondaryCta['url'] ?? ($secondaryCta['description'] ?? '/contact'),
                 ],
             ],
-            'image' => $this->resolveMediaUrl($section->image ?: $page->hero_image),
+            'image' => $this->resolveMediaUrl($section->image) ?? $this->resolveMediaUrl($page->hero_image),
         ];
     }
 
@@ -6133,9 +6132,8 @@ class Sa7sa7Controller extends Controller
     private function resolveSectorItemImage(array $item, Collection $sectorsBySlug, string $slug, string $key): ?string
     {
         $sectorModel = $sectorsBySlug->get($slug) ?? $sectorsBySlug->get($key);
-        $rawImage = filled($item['image'] ?? null) ? $item['image'] : $sectorModel?->image;
 
-        return $this->resolveMediaUrl($rawImage);
+        return $this->resolveMediaUrl($item['image'] ?? null) ?? $this->resolveMediaUrl($sectorModel?->image);
     }
 
     /**
@@ -6208,7 +6206,7 @@ class Sa7sa7Controller extends Controller
             'title' => filled($section->title) ? $section->title : $page->hero_title,
             'highlighted_text' => $highlighted['title'] ?? null,
             'description' => $this->plainText($rawDescription),
-            'image' => $this->resolveMediaUrl($section->image ?: $page->hero_image),
+            'image' => $this->resolveMediaUrl($section->image) ?? $this->resolveMediaUrl($page->hero_image),
             'primary_cta' => [
                 'label' => filled($section->cta_text) ? $section->cta_text : $page->cta_text,
                 'url' => filled($section->cta_url) ? $section->cta_url : $page->cta_url,
@@ -6263,7 +6261,6 @@ class Sa7sa7Controller extends Controller
                 $categoryKey = (string) ($item['category_key'] ?? '');
                 $moduleSlug = self::ADVANTAGES_UNIT_MODULE_SLUG_MAP[$key] ?? $key;
                 $fallbackImage = $modulesBySlug->get($moduleSlug)?->image;
-                $rawImage = filled($item['image'] ?? null) ? (string) $item['image'] : $fallbackImage;
 
                 return [
                     'key' => $key,
@@ -6277,7 +6274,7 @@ class Sa7sa7Controller extends Controller
                     'summary_badge' => filled($item['summary_badge'] ?? null) ? $item['summary_badge'] : null,
                     'category_key' => $categoryKey,
                     'category_label' => self::ADVANTAGES_UNIT_CATEGORIES[$categoryKey] ?? $categoryKey,
-                    'image' => $this->resolveMediaUrl($rawImage),
+                    'image' => $this->resolveMediaUrl($item['image'] ?? null) ?? $this->resolveMediaUrl($fallbackImage),
                 ];
             });
 
@@ -6523,24 +6520,38 @@ class Sa7sa7Controller extends Controller
         $data['image'] = $this->resolveMediaUrl($section->image);
 
         if (is_array($section->items)) {
-            $data['items'] = array_map(function (mixed $item): mixed {
-                if (! is_array($item)) {
-                    return $item;
-                }
-
-                if (array_key_exists('icon', $item)) {
-                    $item['icon'] = $this->resolveIcon($item['icon']);
-                }
-
-                if (array_key_exists('image', $item)) {
-                    $item['image'] = $this->resolveMediaUrl($item['image']);
-                }
-
-                return $item;
-            }, $section->items);
+            $data['items'] = $this->resolveSectionItemsMedia($section->items);
         }
 
         return $data;
+    }
+
+    /**
+     * Recursively resolve image and icon fields inside section items payloads.
+     *
+     * @param  array<int|string, mixed>  $items
+     * @return array<int|string, mixed>
+     */
+    private function resolveSectionItemsMedia(array $items): array
+    {
+        foreach ($items as $key => $value) {
+            if ($key === 'icon' && (is_string($value) || $value === null)) {
+                $items[$key] = $this->resolveIcon($value);
+                continue;
+            }
+
+            if (in_array($key, ['image', 'image_url', 'visual_image', 'hero_image', 'thumbnail'], true)
+                && (is_string($value) || $value === null)) {
+                $items[$key] = $this->resolveMediaUrl($value);
+                continue;
+            }
+
+            if (is_array($value)) {
+                $items[$key] = $this->resolveSectionItemsMedia($value);
+            }
+        }
+
+        return $items;
     }
 
     /**
@@ -6624,11 +6635,69 @@ class Sa7sa7Controller extends Controller
             return null;
         }
 
-        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
-            return $path;
+        $trimmed = trim($path);
+
+        if ($trimmed === '' || in_array(strtolower($trimmed), ['null', 'undefined'], true)) {
+            return null;
         }
 
-        return asset('storage/' . ltrim($path, '/'));
+        if ($this->isPlaceholderMediaPath($trimmed)) {
+            return null;
+        }
+
+        if (str_starts_with($trimmed, 'http://') || str_starts_with($trimmed, 'https://')) {
+            return $trimmed;
+        }
+
+        $cleanPath = ltrim($trimmed, '/');
+        if (str_starts_with($cleanPath, 'storage/')) {
+            $cleanPath = substr($cleanPath, strlen('storage/'));
+        }
+
+        if ($cleanPath === '' || ! Storage::disk('public')->exists($cleanPath)) {
+            return null;
+        }
+
+        return $this->publicStorageUrl($cleanPath);
+    }
+
+    private function publicStorageUrl(string $cleanPath): string
+    {
+        $relativePath = '/storage/' . ltrim($cleanPath, '/');
+
+        if (app()->bound('request')) {
+            $schemeAndHost = rtrim(request()->getSchemeAndHttpHost(), '/');
+
+            if ($schemeAndHost !== '') {
+                return $schemeAndHost . $relativePath;
+            }
+        }
+
+        return asset(ltrim($relativePath, '/'));
+    }
+
+    private function isPlaceholderMediaPath(string $path): bool
+    {
+        $normalized = strtolower(trim($path));
+        $basename = strtolower(basename(parse_url($normalized, PHP_URL_PATH) ?: $normalized));
+
+        if (str_contains($normalized, 'images/mock/')) {
+            return true;
+        }
+
+        return in_array($basename, [
+            'hero-dashboard.png',
+            'placeholder.png',
+            'placeholder.jpg',
+            'placeholder.jpeg',
+            'placeholder.webp',
+            'default.png',
+            'default.jpg',
+            'default.jpeg',
+            'default.webp',
+            'sample.png',
+            'demo.png',
+        ], true);
     }
 
     private function resolveIcon(?string $icon): ?string
@@ -6637,14 +6706,29 @@ class Sa7sa7Controller extends Controller
             return null;
         }
 
-        if (str_starts_with($icon, 'http://') || str_starts_with($icon, 'https://')) {
-            return $icon;
+        $trimmed = trim($icon);
+
+        if ($trimmed === '' || in_array(strtolower($trimmed), ['null', 'undefined'], true)) {
+            return null;
         }
 
-        if (str_contains($icon, '/') || preg_match('/\.(svg|png|jpe?g|webp|gif|ico)$/i', $icon)) {
-            return asset('storage/' . ltrim($icon, '/'));
+        if (str_starts_with($trimmed, 'http://') || str_starts_with($trimmed, 'https://')) {
+            return $this->isPlaceholderMediaPath($trimmed) ? null : $trimmed;
         }
 
-        return $icon;
+        if (str_contains($trimmed, '/') || preg_match('/\.(svg|png|jpe?g|webp|gif|ico)$/i', $trimmed)) {
+            $cleanPath = ltrim($trimmed, '/');
+            if (str_starts_with($cleanPath, 'storage/')) {
+                $cleanPath = substr($cleanPath, strlen('storage/'));
+            }
+
+            if ($cleanPath === '' || $this->isPlaceholderMediaPath($cleanPath) || ! Storage::disk('public')->exists($cleanPath)) {
+                return null;
+            }
+
+            return $this->publicStorageUrl($cleanPath);
+        }
+
+        return $trimmed;
     }
 }

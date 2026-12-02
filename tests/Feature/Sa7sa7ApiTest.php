@@ -26,11 +26,83 @@ use App\Models\Solution;
 use App\Models\Tutorial;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class Sa7sa7ApiTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Storage::fake('public');
+
+        // Existing endpoint tests simulate previously uploaded Filament assets by storing paths in DB.
+        foreach ([
+            'icons/accounting.svg',
+            'modules/accounting-fallback.png',
+            'modules/accounting.png',
+            'modules/inventory-fallback.png',
+            'modules/reports-ai.png',
+            'page-sections/about-cta.png',
+            'page-sections/about-hero.png',
+            'page-sections/about-our-mission.png',
+            'page-sections/about-our-story.png',
+            'page-sections/about-our-vision.png',
+            'page-sections/about-values.png',
+            'page-sections/advantages-hero.png',
+            'page-sections/clothing-fashion-detail.png',
+            'page-sections/clothing-fashion.png',
+            'page-sections/cloud-feature.png',
+            'page-sections/comparison-banner.png',
+            'page-sections/contact-cta.png',
+            'page-sections/contact-faq-1.png',
+            'page-sections/contact-hero.png',
+            'page-sections/contact-inquiry.png',
+            'page-sections/explain-hero.png',
+            'page-sections/explain-sales.png',
+            'page-sections/faq-billing.png',
+            'page-sections/general-features.png',
+            'page-sections/hero-main.png',
+            'page-sections/linkage-step-02.png',
+            'page-sections/mission-01.png',
+            'page-sections/modules-showcase/sales.png',
+            'page-sections/our-story-visual.png',
+            'page-sections/our-vision-visual.png',
+            'page-sections/plan-starter.png',
+            'page-sections/pricing-comparison/sales.png',
+            'page-sections/pricing-faq.png',
+            'page-sections/pricing-hero.png',
+            'page-sections/pricing-plans-banner.png',
+            'page-sections/role-permissions.png',
+            'page-sections/sales-management.png',
+            'page-sections/sectors-cta.png',
+            'page-sections/sectors-details.png',
+            'page-sections/sectors-hero.png',
+            'page-sections/sectors-served-grid.png',
+            'page-sections/sectors-showcase/retail-stores.png',
+            'page-sections/solutions-cta.png',
+            'page-sections/solutions-hero.png',
+            'page-sections/tech-security-visual.png',
+            'page-sections/units-linkage.png',
+            'page-sections/value-01.png',
+            'page-sections/values-compass.png',
+            'page-sections/why-01.png',
+            'page-sections/workflow-sync/sales-flow.png',
+            'page-sections/workflow-sync/step-01.png',
+            'pages/home-hero.png',
+            'sectors/restaurants-cafes.png',
+            'sectors/restaurants-detail.png',
+            'sectors/restaurants-fallback.png',
+            'settings/logo.png',
+            'tutorials/chart-guide.webp',
+        ] as $fixturePath) {
+            Storage::disk('public')->put($fixturePath, 'fake-image-bytes');
+        }
+    }
 
     public function test_seeders_are_idempotent_and_populate_core_data(): void
     {
@@ -53,6 +125,8 @@ class Sa7sa7ApiTest extends TestCase
         $this->assertDatabaseCount('pricing_plans', 3);
         $this->assertDatabaseCount('tutorials', 4);
         $this->assertDatabaseCount('settings', 11);
+        $this->assertDatabaseCount('comments', 8);
+        $this->assertDatabaseCount('reviews', 7);
 
         $this->assertSame('مبيعات مخصصة', $salesModule->fresh()->name);
         $this->assertSame('عنوان مخصص من الإدارة', $hubSection->fresh()->title);
@@ -3156,5 +3230,92 @@ class Sa7sa7ApiTest extends TestCase
         $this->assertSame(['Comments & Reviews'], $spec['paths']['/api/reviews']['get']['tags'] ?? []);
         $this->assertSame(['Comments & Reviews'], $spec['paths']['/api/reviews']['post']['tags'] ?? []);
         $this->assertArrayHasKey('bearerAuth', $spec['components']['securitySchemes'] ?? []);
+    }
+
+    public function test_images_return_null_until_uploaded_and_ignore_dummy_or_missing_files(): void
+    {
+        Storage::fake('public');
+        $this->seed();
+
+        // 1. Freshly seeded data starts with null images everywhere until uploaded via Filament.
+        $this->getJson('/api/home/hero')
+            ->assertOk()
+            ->assertJsonPath('data.image', null)
+            ->assertJsonPath('data.preview.pos.image', null);
+
+        $this->getJson('/api/home')
+            ->assertOk()
+            ->assertJsonPath('data.page.hero_image', null)
+            ->assertJsonPath('data.hero.image', null)
+            ->assertJsonPath('data.modules_showcase.image', null)
+            ->assertJsonPath('data.modules_showcase.tabs.0.image', null)
+            ->assertJsonPath('data.tech_security.visual_image', null)
+            ->assertJsonPath('data.tech_security.image', null);
+
+        $this->getJson('/api/advantages/hero')->assertOk()->assertJsonPath('data.image', null);
+        $this->getJson('/api/solutions/hero')->assertOk()->assertJsonPath('data.image', null);
+        $this->getJson('/api/sectors/hero')->assertOk()->assertJsonPath('data.image', null);
+        $this->getJson('/api/pricing/hero')->assertOk()->assertJsonPath('data.image', null);
+        $this->getJson('/api/about/hero')->assertOk()->assertJsonPath('data.image', null);
+        $this->getJson('/api/contact/hero')->assertOk()->assertJsonPath('data.image', null);
+        $this->getJson('/api/modules')->assertOk()->assertJsonPath('data.0.image', null);
+        $this->getJson('/api/tutorials')->assertOk()->assertJsonPath('data.0.thumbnail', null);
+
+        // 2. Non-existent paths, empty strings, and known placeholder names (even if on disk) resolve to null.
+        Storage::disk('public')->put('page-sections/hero-dashboard.png', 'dummy');
+        $home = Page::where('slug', 'home')->firstOrFail();
+        $heroSection = $home->sections()->where('section_key', 'hero')->firstOrFail();
+
+        $home->update(['hero_image' => 'page-sections/hero-dashboard.png']);
+        $heroSection->update(['image' => 'page-sections/does-not-exist.png']);
+
+        $this->getJson('/api/home/hero')
+            ->assertOk()
+            ->assertJsonPath('data.image', null);
+
+        $home->update(['hero_image' => '']);
+        $heroSection->update(['image' => 'https://cdn.example.com/hero-dashboard.png']);
+
+        $this->getJson('/api/home/hero')
+            ->assertOk()
+            ->assertJsonPath('data.image', null);
+
+        // 3. Uploading a real file to public storage switches the API field to its full storage URL.
+        $uploadedPath = UploadedFile::fake()->image('real-hero.png')->store('page-sections', 'public');
+        $heroSection->update(['image' => $uploadedPath]);
+
+        $this->getJson('/api/home/hero')
+            ->assertOk()
+            ->assertJsonPath('data.image', asset('storage/' . $uploadedPath));
+
+        // 4. Clearing the uploaded image returns null again.
+        $heroSection->update(['image' => null]);
+        $home->update(['hero_image' => null]);
+
+        $this->getJson('/api/home/hero')
+            ->assertOk()
+            ->assertJsonPath('data.image', null);
+    }
+
+    public function test_public_disk_defaults_and_host_agnostic_storage_urls(): void
+    {
+        $this->assertSame('public', config('filesystems.default'));
+        $this->assertSame('public', config('filament.default_filesystem_disk'));
+        $this->assertSame('public', config('media-library.disk_name'));
+
+        Storage::fake('public');
+        $this->seed();
+
+        $uploadedPath = UploadedFile::fake()->image('tunnel-hero.png')->store('pages', 'public');
+        $home = Page::where('slug', 'home')->firstOrFail();
+        $home->update(['hero_image' => $uploadedPath]);
+
+        $this->getJson('https://demo-tunnel.trycloudflare.com/api/home/hero')
+            ->assertOk()
+            ->assertJsonPath('data.image', 'https://demo-tunnel.trycloudflare.com/storage/' . $uploadedPath);
+
+        $this->getJson('https://erp.sa7sa7.com/api/home/hero')
+            ->assertOk()
+            ->assertJsonPath('data.image', 'https://erp.sa7sa7.com/storage/' . $uploadedPath);
     }
 }
