@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\ProfileUserController;
 use App\Http\Controllers\Api\Sa7sa7Controller;
 use Illuminate\Support\Facades\Route;
 
@@ -14,6 +15,12 @@ Route::prefix('auth')->controller(AuthController::class)->group(function (): voi
         Route::post('/logout', 'logout');
         Route::get('/me', 'me');
     });
+});
+
+Route::middleware('auth:sanctum')->controller(ProfileUserController::class)->group(function (): void {
+    Route::get('/profile-user', 'show');
+    Route::match(['post', 'put', 'patch'], '/profile-user', 'update');
+    Route::delete('/profile-user/photo', 'destroyPhoto');
 });
 
 Route::controller(Sa7sa7Controller::class)->middleware('api.cache.public')->group(function (): void {

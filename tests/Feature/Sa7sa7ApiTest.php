@@ -3136,8 +3136,8 @@ class Sa7sa7ApiTest extends TestCase
 
         $spec = $specResponse->json();
         $this->assertArrayHasKey('paths', $spec);
-        $this->assertCount(62, $spec['paths']);
-        $this->assertCount(17, $spec['tags'] ?? []);
+        $this->assertCount(64, $spec['paths']);
+        $this->assertCount(18, $spec['tags'] ?? []);
         $this->assertSame('1. Home Page (الصفحة الرئيسية)', $spec['tags'][0]['name']);
         $this->assertSame('10. Auth & Email OTP (التسجيل والدخول)', $spec['tags'][9]['name']);
         $this->assertSame('Advantages', $spec['tags'][10]['name']);
@@ -3147,7 +3147,13 @@ class Sa7sa7ApiTest extends TestCase
         $this->assertSame('About Us (من نحن)', $spec['tags'][14]['name']);
         $this->assertSame('Contact Us (تواصل معنا)', $spec['tags'][15]['name']);
         $this->assertSame('Comments & Reviews', $spec['tags'][16]['name']);
+        $this->assertSame('profile_user', $spec['tags'][17]['name']);
         $this->assertArrayHasKey('/api/auth/register', $spec['paths']);
+        $this->assertArrayHasKey('/api/profile-user', $spec['paths']);
+        $this->assertArrayHasKey('/api/profile-user/photo', $spec['paths']);
+        $this->assertSame(['profile_user'], $spec['paths']['/api/profile-user']['get']['tags'] ?? []);
+        $this->assertSame(['profile_user'], $spec['paths']['/api/profile-user']['post']['tags'] ?? []);
+        $this->assertSame(['profile_user'], $spec['paths']['/api/profile-user/photo']['delete']['tags'] ?? []);
         $this->assertArrayHasKey('/api/home', $spec['paths']);
         $this->assertArrayHasKey('/api/home/hero', $spec['paths']);
         $this->assertArrayHasKey('/api/home/modules-hub', $spec['paths']);

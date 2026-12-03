@@ -82,4 +82,8 @@ use OpenApi\Attributes as OA;
     name: 'Comments & Reviews',
     description: 'التعليقات والتقييمات — جلب التعليقات المعتمدة، إرسال تعليق جديد يخضع لمراجعة الإدارة، إرسال/تحديث تقييم النجوم (1-5)، وملخص التقييمات. عمليات الإرسال تتطلب Bearer Token (Sanctum) وتحقق Cloudflare Turnstile عبر الحقل cf_turnstile_response (أو captcha_token).'
 )]
+#[OA\Tag(
+    name: 'profile_user',
+    description: 'ملف المستخدم الشخصي (User Profile) — عرض وتحديث بيانات المستخدم الحالي (الصورة الشخصية photo، الاسم name، البريد الإلكتروني email، رقم الهاتف phone، المدينة city، الدولة country) وحذف الصورة الشخصية. تتطلب Bearer Token (Sanctum).'
+)]
 final class OpenApiSpec {}

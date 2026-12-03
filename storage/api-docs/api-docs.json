@@ -421,6 +421,268 @@
                 ]
             }
         },
+        "/api/profile-user": {
+            "get": {
+                "tags": [
+                    "profile_user"
+                ],
+                "summary": "عرض بيانات الملف الشخصي للمستخدم الحالي (Get User Profile)",
+                "description": "Return the authenticated user profile containing photo, name, email, phone, city, and country. Requires a valid Sanctum Bearer token.",
+                "operationId": "4fbd1204c7974e138b3b8df97898f5fa",
+                "responses": {
+                    "200": {
+                        "description": "Authenticated user profile",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "status": "success",
+                                    "data": {
+                                        "id": 2,
+                                        "photo": "http://localhost/storage/users/photos/avatar.jpg",
+                                        "name": "أحمد علي",
+                                        "email": "ahmed.erp@gmail.com",
+                                        "phone": "01012345678",
+                                        "city": "القاهرة",
+                                        "country": "مصر",
+                                        "email_verified_at": "2026-11-28T13:32:00+00:00",
+                                        "created_at": "2026-11-28T13:30:00+00:00",
+                                        "updated_at": "2026-12-03T10:30:00+00:00"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing or invalid Sanctum Bearer token",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "message": "Unauthenticated."
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "profile_user"
+                ],
+                "summary": "تحديث بيانات الملف الشخصي للمستخدم (Update User Profile)",
+                "description": "Update the authenticated user profile fields (photo, name, email, phone, city, country). Supports multipart/form-data (for uploading a photo file) as well as application/json (for updating text fields or clearing photo with null). Also accepts PUT/PATCH requests.",
+                "operationId": "711c9fd53783049dfb2cb4da74522889",
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "photo": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "description": "Profile photo image (jpg, jpeg, png, webp, max 2MB)",
+                                        "nullable": true
+                                    },
+                                    "name": {
+                                        "type": "string",
+                                        "minLength": 2,
+                                        "maxLength": 255,
+                                        "example": "أحمد علي"
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "maxLength": 255,
+                                        "example": "ahmed.erp@gmail.com"
+                                    },
+                                    "phone": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "minLength": 6,
+                                        "maxLength": 50,
+                                        "example": "01012345678"
+                                    },
+                                    "city": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "maxLength": 120,
+                                        "example": "القاهرة"
+                                    },
+                                    "country": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "maxLength": 120,
+                                        "example": "مصر"
+                                    }
+                                }
+                            }
+                        },
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "photo": {
+                                        "type": "string",
+                                        "description": "Pass null to remove current photo",
+                                        "nullable": true,
+                                        "example": null
+                                    },
+                                    "name": {
+                                        "type": "string",
+                                        "minLength": 2,
+                                        "maxLength": 255,
+                                        "example": "أحمد علي"
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "maxLength": 255,
+                                        "example": "ahmed.erp@gmail.com"
+                                    },
+                                    "phone": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "minLength": 6,
+                                        "maxLength": 50,
+                                        "example": "01012345678"
+                                    },
+                                    "city": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "maxLength": 120,
+                                        "example": "القاهرة"
+                                    },
+                                    "country": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "maxLength": 120,
+                                        "example": "مصر"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "required": false
+                },
+                "responses": {
+                    "200": {
+                        "description": "User profile updated successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "status": "success",
+                                    "message": "تم تحديث بيانات الملف الشخصي بنجاح.",
+                                    "data": {
+                                        "id": 2,
+                                        "photo": "http://localhost/storage/users/photos/avatar.jpg",
+                                        "name": "أحمد علي",
+                                        "email": "ahmed.erp@gmail.com",
+                                        "phone": "01012345678",
+                                        "city": "القاهرة",
+                                        "country": "مصر",
+                                        "email_verified_at": "2026-11-28T13:32:00+00:00",
+                                        "created_at": "2026-11-28T13:30:00+00:00",
+                                        "updated_at": "2026-12-03T10:35:00+00:00"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing or invalid Sanctum Bearer token",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "message": "Unauthenticated."
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error (e.g. duplicate email or invalid photo)",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "message": "The email has already been taken.",
+                                    "errors": {
+                                        "email": [
+                                            "The email has already been taken."
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/profile-user/photo": {
+            "delete": {
+                "tags": [
+                    "profile_user"
+                ],
+                "summary": "حذف الصورة الشخصية للمستخدم (Delete User Profile Photo)",
+                "description": "Remove the authenticated user profile photo from storage and reset photo to null.",
+                "operationId": "a9eeed500a2b5aec79f39684811f5ddb",
+                "responses": {
+                    "200": {
+                        "description": "Profile photo removed",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "status": "success",
+                                    "message": "تم حذف الصورة الشخصية بنجاح.",
+                                    "data": {
+                                        "id": 2,
+                                        "photo": null,
+                                        "name": "أحمد علي",
+                                        "email": "ahmed.erp@gmail.com",
+                                        "phone": "01012345678",
+                                        "city": "القاهرة",
+                                        "country": "مصر",
+                                        "email_verified_at": "2026-11-28T13:32:00+00:00",
+                                        "created_at": "2026-11-28T13:30:00+00:00",
+                                        "updated_at": "2026-12-03T10:36:00+00:00"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing or invalid Sanctum Bearer token",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "message": "Unauthenticated."
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/home": {
             "get": {
                 "tags": [
@@ -6209,6 +6471,10 @@
         {
             "name": "Comments & Reviews",
             "description": "التعليقات والتقييمات — جلب التعليقات المعتمدة، إرسال تعليق جديد يخضع لمراجعة الإدارة، إرسال/تحديث تقييم النجوم (1-5)، وملخص التقييمات. عمليات الإرسال تتطلب Bearer Token (Sanctum) وتحقق Cloudflare Turnstile عبر الحقل cf_turnstile_response (أو captcha_token)."
+        },
+        {
+            "name": "profile_user",
+            "description": "ملف المستخدم الشخصي (User Profile) — عرض وتحديث بيانات المستخدم الحالي (الصورة الشخصية photo، الاسم name، البريد الإلكتروني email، رقم الهاتف phone، المدينة city، الدولة country) وحذف الصورة الشخصية. تتطلب Bearer Token (Sanctum)."
         }
     ],
     "components": {

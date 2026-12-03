@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\MediaUrl;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -23,6 +24,9 @@ class User extends Authenticatable
         'name',
         'email',
         'phone',
+        'photo',
+        'city',
+        'country',
         'password',
     ];
 
@@ -49,6 +53,27 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'otp_expires_at' => 'datetime',
             'password' => 'hashed',
+        ];
+    }
+
+    /**
+     * Format user attributes for API profile responses.
+     *
+     * @return array<string, mixed>
+     */
+    public function toProfileArray(): array
+    {
+        return [
+            'id' => $this->id,
+            'photo' => MediaUrl::resolve($this->photo),
+            'name' => $this->name,
+            'email' => $this->email,
+            'phone' => $this->phone,
+            'city' => $this->city,
+            'country' => $this->country,
+            'email_verified_at' => $this->email_verified_at?->toIso8601String(),
+            'created_at' => $this->created_at?->toIso8601String(),
+            'updated_at' => $this->updated_at?->toIso8601String(),
         ];
     }
 }
