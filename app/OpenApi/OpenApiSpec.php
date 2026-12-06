@@ -52,7 +52,7 @@ use OpenApi\Attributes as OA;
 )]
 #[OA\Tag(
     name: '10. Auth & Email OTP (التسجيل والدخول)',
-    description: 'التسجيل، تأكيد البريد الإلكتروني عبر رمز OTP، إعادة الإرسال، تسجيل الدخول، وجلب بيانات المستخدم (Sanctum Bearer).'
+    description: 'التسجيل، تأكيد الحساب عبر رمز OTP (البريد الإلكتروني و/أو واتساب WhatsBots)، رسالة الترحيب التلقائية عبر واتساب، إعادة الإرسال، تسجيل الدخول، وجلب بيانات المستخدم (Sanctum Bearer).'
 )]
 #[OA\Tag(
     name: 'Advantages',

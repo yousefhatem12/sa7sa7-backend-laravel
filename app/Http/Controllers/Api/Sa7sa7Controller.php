@@ -4703,6 +4703,8 @@ class Sa7sa7Controller extends Controller
     private function groupedSettings(): Collection
     {
         return Setting::query()
+            ->where('group', '!=', 'whatsbot')
+            ->where('key', 'not like', 'whatsbot_%')
             ->orderBy('group')
             ->orderBy('id')
             ->get()

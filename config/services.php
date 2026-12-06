@@ -44,4 +44,19 @@ return [
         ),
     ],
 
+    'whatsbot' => [
+        'enabled' => filter_var(env('WHATSBOT_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+        'post_url' => env('WHATSBOT_POST_URL'),
+        'api_token' => env('WHATSBOT_API_TOKEN'),
+        'sender_phone' => env('WHATSBOT_SENDER_PHONE'),
+        'otp_template' => env(
+            'WHATSBOT_OTP_TEMPLATE',
+            'كود التحقق الخاص بك في منظومة صحصح هو: {otp} (صالح لمدة {minutes} دقائق)'
+        ),
+        'welcome_template' => env(
+            'WHATSBOT_WELCOME_TEMPLATE',
+            'أهلاً بك يا {name} في منظومة صحصح لإدارة الأعمال! يسعدنا انضمامك إلينا.'
+        ),
+    ],
+
 ];

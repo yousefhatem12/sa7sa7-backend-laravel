@@ -13,6 +13,8 @@ class EditSetting extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            SettingResource::makeTestWhatsBotConnectionAction()
+                ->visible(fn (): bool => $this->record?->group === 'whatsbot'),
             Actions\DeleteAction::make(),
         ];
     }
