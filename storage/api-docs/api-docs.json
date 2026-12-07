@@ -6441,6 +6441,118 @@
                     }
                 }
             }
+        },
+        "/api/whatsapp/flow-handler": {
+            "post": {
+                "tags": [
+                    "11. WhatsBots Flow (تدفق واتساب)"
+                ],
+                "summary": "معالجة طلبات تدفق WhatsBots وإرجاع رسالة OTP أو الترحيب",
+                "description": "Receives JSON payloads {phone, name, message, type?} from WhatsBots (sa7-sa7) Make Request nodes, resolves explicit type (otp|welcome) or smartly detects intent from message when type is omitted/auto, issues a 6-digit OTP when needed (persisting it on a matching user or short-lived cache), and returns {status, type, reply_message} ready for {{{status}}} and {{{reply_message}}}.",
+                "operationId": "248511a56bbb678afa8f34c393411889",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "phone": {
+                                        "type": "string",
+                                        "description": "Recipient WhatsApp phone number (supports 01xxxxxxxxx, +201xxxxxxxxx, 201xxxxxxxxx, or WhatsApp JID).",
+                                        "example": "201012345678"
+                                    },
+                                    "name": {
+                                        "type": "string",
+                                        "description": "Customer display name from WhatsBots contact.",
+                                        "nullable": true,
+                                        "example": "أحمد علي"
+                                    },
+                                    "message": {
+                                        "type": "string",
+                                        "description": "Incoming WhatsApp text used for intent detection when type is auto or omitted.",
+                                        "nullable": true,
+                                        "example": "ارسل كود التحقق"
+                                    },
+                                    "type": {
+                                        "type": "string",
+                                        "description": "Optional explicit flow action. Defaults to auto (smart intent detection from message).",
+                                        "nullable": true,
+                                        "enum": [
+                                            "otp",
+                                            "welcome",
+                                            "auto"
+                                        ],
+                                        "example": "auto"
+                                    }
+                                },
+                                "required": [
+                                    "phone"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Flow reply generated successfully (OTP or Welcome)",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "examples": {
+                                    "otp": {
+                                        "summary": "OTP reply payload",
+                                        "value": {
+                                            "status": "success",
+                                            "type": "otp",
+                                            "reply_message": "كود التحقق الخاص بك في منظومة صحصح هو: 482910 (صالح لمدة 10 دقائق)",
+                                            "data": {
+                                                "phone": "201012345678",
+                                                "name": "أحمد علي",
+                                                "expires_in_minutes": 10,
+                                                "user_matched": true,
+                                                "otp_debug": "482910"
+                                            }
+                                        }
+                                    },
+                                    "welcome": {
+                                        "summary": "Welcome reply payload",
+                                        "value": {
+                                            "status": "success",
+                                            "type": "welcome",
+                                            "reply_message": "أهلاً بك يا أحمد علي في منظومة صحصح لإدارة الأعمال! يسعدنا انضمامك إلينا.",
+                                            "data": {
+                                                "phone": "201012345678",
+                                                "name": "أحمد علي",
+                                                "user_matched": true
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation or invalid phone error (still includes status and reply_message for WhatsBots)",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "status": "error",
+                                    "type": "welcome",
+                                    "reply_message": "عذراً، البيانات المرسلة غير مكتملة أو غير صالحة.",
+                                    "code": "VALIDATION_ERROR",
+                                    "errors": {
+                                        "phone": [
+                                            "The phone field is required."
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     },
     "tags": [
@@ -6515,6 +6627,10 @@
         {
             "name": "profile_user",
             "description": "ملف المستخدم الشخصي (User Profile) — عرض وتحديث بيانات المستخدم الحالي (الصورة الشخصية photo، الاسم name، البريد الإلكتروني email، رقم الهاتف phone، المدينة city، الدولة country) وحذف الصورة الشخصية. تتطلب Bearer Token (Sanctum)."
+        },
+        {
+            "name": "11. WhatsBots Flow (تدفق واتساب)",
+            "description": "نقطة استقبال طلبات تدفق WhatsBots (Make Request) لتوليد رسائل رمز التحقق OTP أو رسائل الترحيب وإرجاع {status, type, reply_message}."
         }
     ],
     "components": {

@@ -3,7 +3,10 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ProfileUserController;
 use App\Http\Controllers\Api\Sa7sa7Controller;
+use App\Http\Controllers\Api\WhatsBotFlowController;
 use Illuminate\Support\Facades\Route;
+
+Route::post('/whatsapp/flow-handler', [WhatsBotFlowController::class, 'handle']);
 
 Route::prefix('auth')->controller(AuthController::class)->group(function (): void {
     Route::post('/register', 'register');

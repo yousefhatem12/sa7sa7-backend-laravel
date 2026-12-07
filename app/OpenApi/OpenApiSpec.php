@@ -86,4 +86,8 @@ use OpenApi\Attributes as OA;
     name: 'profile_user',
     description: 'ملف المستخدم الشخصي (User Profile) — عرض وتحديث بيانات المستخدم الحالي (الصورة الشخصية photo، الاسم name، البريد الإلكتروني email، رقم الهاتف phone، المدينة city، الدولة country) وحذف الصورة الشخصية. تتطلب Bearer Token (Sanctum).'
 )]
+#[OA\Tag(
+    name: '11. WhatsBots Flow (تدفق واتساب)',
+    description: 'نقطة استقبال طلبات تدفق WhatsBots (Make Request) لتوليد رسائل رمز التحقق OTP أو رسائل الترحيب وإرجاع {status, type, reply_message}.'
+)]
 final class OpenApiSpec {}

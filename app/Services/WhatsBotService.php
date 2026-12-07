@@ -127,15 +127,10 @@ class WhatsBotService
      */
     public function sendOtp(string $phone, string $otp, int $expiresInMinutes = 10, ?string $name = null): array
     {
-        $config = $this->resolveConfig();
-
-        $message = strtr($config['otp_template'], [
-            '{otp}' => $otp,
-            '{minutes}' => (string) $expiresInMinutes,
-            '{name}' => filled($name) ? trim((string) $name) : 'عميلنا العزيز',
-        ]);
-
-        return $this->sendMessage($phone, $message);
+        return $this->sendMessage(
+            $phone,
+            $this->formatOtpMessage($otp, $expiresInMinutes, $name)
+        );
     }
 
     /**
@@ -143,15 +138,137 @@ class WhatsBotService
      *
      * @return array<string, mixed>
      */
-    public function sendWelcome(string $phone, string $name): array
+    public function sendWelcome(string $phone, ?string $name = null): array
+    {
+        return $this->sendMessage(
+            $phone,
+            $this->formatWelcomeMessage($name)
+        );
+    }
+
+    /**
+     * Format an OTP verification message using configured templates.
+     */
+    public function formatOtpMessage(string $otp, int $expiresInMinutes = 10, ?string $name = null): string
     {
         $config = $this->resolveConfig();
 
-        $message = strtr($config['welcome_template'], [
-            '{name}' => trim($name) !== '' ? trim($name) : 'عميلنا العزيز',
+        return strtr($config['otp_template'], [
+            '{otp}' => $otp,
+            '{minutes}' => (string) $expiresInMinutes,
+            '{name}' => $this->resolveDisplayName($name),
+        ]);
+    }
+
+    /**
+     * Format a welcome message using configured templates.
+     */
+    public function formatWelcomeMessage(?string $name = null): string
+    {
+        $config = $this->resolveConfig();
+
+        return strtr($config['welcome_template'], [
+            '{name}' => $this->resolveDisplayName($name),
+        ]);
+    }
+
+    /**
+     * Detect whether an incoming WhatsBots flow message should return an OTP or welcome reply.
+     *
+     * @return 'otp'|'welcome'
+     */
+    public function detectFlowIntent(?string $message, ?string $explicitType = null): string
+    {
+        $normalizedType = strtolower(trim((string) ($explicitType ?? '')));
+
+        if ($normalizedType === 'otp') {
+            return 'otp';
+        }
+
+        if ($normalizedType === 'welcome') {
+            return 'welcome';
+        }
+
+        $normalizedMessage = $this->normalizeIntentText((string) ($message ?? ''));
+
+        if ($normalizedMessage === '') {
+            return 'welcome';
+        }
+
+        // Explicit OTP/code keywords take precedence over general phrasing.
+        if (preg_match('/\b(otp|code|passcode|pin|verification)\b/iu', $normalizedMessage) === 1) {
+            return 'otp';
+        }
+
+        foreach (['كود', 'رمز', 'او تي بي', 'اوتيبي', 'باسكود'] as $otpKeyword) {
+            if (str_contains($normalizedMessage, $otpKeyword)) {
+                return 'otp';
+            }
+        }
+
+        // Completed registration/verification or greeting messages map to welcome.
+        foreach (['تم التفعيل', 'تم تفعيل', 'تم التسجيل', 'تم تسجيل', 'ترحيب', 'اهلا', 'مرحبا', 'السلام'] as $welcomeKeyword) {
+            if (str_contains($normalizedMessage, $welcomeKeyword)) {
+                return 'welcome';
+            }
+        }
+
+        if (preg_match('/\b(welcome|hello|hi|hey|registered|verified)\b/iu', $normalizedMessage) === 1) {
+            return 'welcome';
+        }
+
+        if (preg_match('/\b(verify|confirm|activate)\b/iu', $normalizedMessage) === 1) {
+            return 'otp';
+        }
+
+        foreach (['تحقق', 'التحقق', 'تفعيل', 'تاكيد'] as $otpActionKeyword) {
+            if (str_contains($normalizedMessage, $otpActionKeyword)) {
+                return 'otp';
+            }
+        }
+
+        return 'welcome';
+    }
+
+    /**
+     * Build possible stored phone formats for matching a user record.
+     *
+     * @return list<string>
+     */
+    public function phoneLookupCandidates(string $phone): array
+    {
+        $rawPhone = trim($phone);
+        $normalized = $this->normalizePhone($rawPhone);
+
+        $candidates = array_filter([
+            $rawPhone,
+            $normalized,
+            $normalized !== '' ? '+' . $normalized : null,
+            preg_match('/^201\d{9}$/', $normalized) === 1 ? '0' . substr($normalized, 2) : null,
         ]);
 
-        return $this->sendMessage($phone, $message);
+        return array_values(array_unique($candidates));
+    }
+
+    private function resolveDisplayName(?string $name): string
+    {
+        $trimmed = trim((string) ($name ?? ''));
+
+        return $trimmed !== '' ? $trimmed : 'عميلنا العزيز';
+    }
+
+    private function normalizeIntentText(string $text): string
+    {
+        $lowercased = mb_strtolower(trim($text), 'UTF-8');
+        $withoutDiacritics = preg_replace('/[\x{064B}-\x{065F}\x{0670}]/u', '', $lowercased) ?? $lowercased;
+
+        return strtr($withoutDiacritics, [
+            'أ' => 'ا',
+            'إ' => 'ا',
+            'آ' => 'ا',
+            'ى' => 'ي',
+            'ة' => 'ه',
+        ]);
     }
 
     /**

@@ -547,17 +547,9 @@ class AuthController extends Controller
             return null;
         }
 
-        $rawPhone = trim((string) $phone);
-        $normalized = $this->whatsBotService->normalizePhone($rawPhone);
+        $candidates = $this->whatsBotService->phoneLookupCandidates((string) $phone);
 
-        $candidates = array_filter([
-            $rawPhone,
-            $normalized,
-            $normalized !== '' ? '+' . $normalized : null,
-            preg_match('/^201\d{9}$/', $normalized) === 1 ? '0' . substr($normalized, 2) : null,
-        ]);
-
-        return User::whereIn('phone', array_values(array_unique($candidates)))->first();
+        return User::whereIn('phone', $candidates)->first();
     }
 
     private function otpDispatchedMessage(string $channel, bool $isResend): string
